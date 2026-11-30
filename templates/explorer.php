@@ -32,6 +32,7 @@ $limited ??= false;
         <a class="btn" href="<?= $v->e($v->personUrl($person->slug)) ?>">Detail osoby</a>
         <a class="btn" href="/predci/<?= $v->e(rawurlencode($person->slug)) ?>/tisk">Vytisknout vývod</a>
         <a class="btn" href="/predci/<?= $v->e(rawurlencode($person->slug)) ?>/plakat">Plakát předků</a>
+        <a class="btn" href="/sdileni/novy?predci=<?= $v->e(rawurlencode($person->slug)) ?>">Sdílet odkazem</a>
         <?php endif ?>
         <?php if ($person->slug !== $home->slug): ?>
             <a class="btn btn-ghost" href="<?= $v->e($v->explorerUrl($home->slug)) ?>">Zpět na <?= $v->e($home->name) ?></a>

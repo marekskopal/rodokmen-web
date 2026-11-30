@@ -38,6 +38,10 @@ The user interface is in Czech, like the skill.
 - **Ancestor poster** for printing or a print shop: a person's ancestors as a fan, a half fan, a tree or a painted tree on one sheet from A4
   to A0, in a simple or a historical style, saved as PDF in the browser at the right paper size or downloaded as SVG.
   The painted tree can add the person's descendants down to the website's default person on its trunk.
+- **Share links** for relatives without the password: a story, a person's ancestors, or both, behind one link with
+  an optional expiry (`/sdileni`, or "Sdílet" on a story or in the explorer). The guest sees only the shared pages:
+  persons in a shared story lead to their ancestors only when those are shared too, never to descendants, and
+  persons who may be living can show just their names. Links can be extended and revoked at any time.
 - **Print and PDF**: a numbered list of a person's ancestors (vývod) with their facts and register entries, and
   print-friendly person pages (the browser's Save as PDF).
 - HTTPS only with HSTS, a strict Content-Security-Policy and the other security headers; responsive, dark mode.
@@ -192,7 +196,8 @@ Environment variables, or `.env` in the project root:
 | `SITE_SHARE_DIR` | Folder of the share links (default `var/shares`), kept outside the data folder that every upload replaces. |
 
 The site title, footer, contact and the texts come from the project's `data/web.json` and data, through the
-export. Changing the password or the secret logs everybody out.
+export. Changing the password or the secret logs everybody out. A new secret also invalidates every share link;
+a new password does not. Share links are stored in `SITE_SHARE_DIR/shares.json` – back it up with the rest of `var/`.
 
 ## Development
 

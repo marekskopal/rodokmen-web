@@ -25,6 +25,28 @@
         try { localStorage.setItem('rk-theme', root.dataset.theme); } catch (e) { /* storage blocked */ }
     }));
 
+    // Copying a share link (/sdileni): the clipboard where the browser allows it, otherwise the text is selected
+    // for Ctrl+C. The button says what happened.
+    $$('[data-copy]').forEach((btn) => btn.addEventListener('click', () => {
+        const input = $(btn.dataset.copy);
+        if (!input) return;
+        const label = btn.dataset.label || (btn.dataset.label = btn.textContent);
+        const done = (text) => {
+            btn.textContent = text;
+            setTimeout(() => { btn.textContent = label; }, 2000);
+        };
+        const select = () => {
+            input.focus();
+            input.select();
+            done('Stiskněte Ctrl+C');
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(input.value).then(() => done('Zkopírováno'), select);
+        } else {
+            select();
+        }
+    }));
+
     // Printing: buttons, and the transcriptions in <details> open on paper (CSS cannot open them)
     // Forms that apply a choice at once (ancestor poster, numbered list of ancestors): the page is fetched again
     // with the new query and its live parts ([data-live]) are swapped in, so that the preview, printing and the
