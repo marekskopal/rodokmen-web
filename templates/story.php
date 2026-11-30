@@ -20,6 +20,9 @@ $guest = $v->guest();
     <?= $html ?>
 </div>
 <?php if ($guest === null): ?>
+    <p class="share-this">
+        <a class="btn" href="/sdileni/novy?pribeh=<?= $v->e(rawurlencode(Rodokmen\Site\Share\ShareForm::storyValue($story->line?->slug, $story->main))) ?>">Sdílet příběh odkazem</a>
+    </p>
     <p class="next-step">
         <?php if ($more): ?><a href="/pribehy">Příběhy dalších rodů →</a> · <?php endif ?>
         <a href="/zajimavosti">Zajímavosti z rodokmenu →</a>

@@ -584,3 +584,23 @@ a.pcard:hover { transform: translateY(-1px); border-color: var(--c); box-shadow:
     .poster-sheet { max-width: none; margin: 0; }
     .poster-sheet svg { width: var(--w); height: var(--h); box-shadow: none; }
 }
+
+/* Share links: the form of a new link and the list (/sdileni) */
+.share-form { max-width: 40rem; gap: 18px; }
+.share-form fieldset { border: 0; padding: 0; margin: 0; }
+.field-hint { font-size: .85rem; color: var(--muted); }
+.field-error { font-size: .88rem; color: #a8361b; }
+.share-list { list-style: none; padding: 0; margin: 0 0 16px; display: flex; flex-direction: column; gap: 12px; }
+.share-item { padding: 14px 16px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); }
+.share-new { border-color: var(--accent); box-shadow: var(--shadow); }
+.share-ended { opacity: .65; }
+.share-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+.share-contents { margin: 6px 0 10px; color: var(--ink-2); }
+.share-link { display: flex; gap: 8px; margin-bottom: 10px; }
+.share-link input { flex: 1; min-width: 0; font-size: .88rem; }
+.share-actions { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.share-actions form { margin: 0; }
+.share-extend { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: .9rem; color: var(--ink-2); }
+.share-extend select { margin-left: 6px; }
+.share-this { margin: 24px 0 0; }
+@media (max-width: 560px) { .share-link { flex-direction: column; } }

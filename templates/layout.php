@@ -33,13 +33,13 @@ $expires = $guest?->share->expires;
     <meta name="robots" content="noindex, nofollow">
     <title><?= $v->e(($title ?? '') !== $siteTitle && ($title ?? '') !== '' ? $title . ' · ' . $siteTitle : $siteTitle) ?></title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/assets/app.css?v=18">
+    <link rel="stylesheet" href="/assets/app.css?v=19">
     <?php if (($nav === 'map') || !empty($needsMap)): ?>
         <?php /* Built by `pnpm build` from package.json; the query changes with the Leaflet version (cache). */ ?>
         <link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.css?v=1.9.4">
         <script src="/assets/vendor/leaflet/leaflet.js?v=1.9.4" defer></script>
     <?php endif ?>
-    <script src="/assets/app.js?v=12" defer></script>
+    <script src="/assets/app.js?v=13" defer></script>
     <script src="/assets/viewer.js?v=1" defer></script>
     <script src="/assets/theme.js?v=1"></script>
 </head>
@@ -96,6 +96,7 @@ $expires = $guest?->share->expires;
             <?php else: ?>
             <a href="/denik">Deník hledání</a>
             <a href="/hledame">Co ještě hledáme</a>
+            <a href="/sdileni">Sdílené odkazy</a>
             <a href="/export/rodokmen.ged" download title="Rodokmen pro jiné genealogické programy (GEDCOM)">Stáhnout GEDCOM</a>
             <button type="button" class="linklike" data-theme-toggle>Světlý / tmavý režim</button>
             <form method="post" action="/odhlasit" class="inline"><button type="submit" class="linklike">Odhlásit</button></form>

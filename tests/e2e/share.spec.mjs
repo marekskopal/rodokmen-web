@@ -2,7 +2,7 @@
 // folder of the e2e server (Makefile: SITE_SHARE_DIR=var/e2e/shares) and signed with its SITE_SECRET.
 import { createHmac } from 'node:crypto';
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
-import { expect, test } from './support.mjs';
+import { expect, login, test } from './support.mjs';
 
 const secret = 'demo-secret-only-for-the-local-demo-server-0000';
 const now = Math.floor(Date.now() / 1000);
@@ -75,4 +75,32 @@ test('a revoked link does not open', async ({ page, consoleErrors }) => {
 	await page.getByRole('link', { name: 'Jsem z rodiny, přihlásit se' }).click();
 	await expect(page.getByPlaceholder('Heslo')).toBeVisible();
 	allowStatus(consoleErrors, 410);
+});
+
+test('the family creates a link, a guest opens it, the family revokes it', async ({ page, browser }) => {
+	await login(page, '/pribeh/horakovi');
+	await page.getByRole('link', { name: 'Sdílet příběh odkazem' }).click();
+	await expect(page.getByLabel('Příběh')).toHaveValue('rod:horakovi');
+	await page.getByLabel('Pro koho').fill('bratranec Petr');
+	await page.getByLabel('Předci osoby').selectOption('antonin-horak-1828');
+	await page.getByRole('button', { name: 'Vytvořit odkaz' }).click();
+
+	const item = page.locator('.share-new');
+	await expect(item).toContainText('bratranec Petr');
+	await expect(item).toContainText('Příběh Horáků · předci: Antonín Horák');
+	const url = await item.locator('input[data-copy-source]').inputValue();
+
+	const guestContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+	const guest = await guestContext.newPage();
+	await guest.goto(url);
+	await expect(guest).toHaveURL('/pribeh/horakovi');
+	await expect(guest.getByText('Sdílený pohled pro bratranec Petr')).toBeVisible();
+	await expect(guest.locator('.prose').getByRole('link', { name: 'Antonín Horák' })).toHaveAttribute('href', '/predci/antonin-horak-1828');
+
+	await item.getByRole('button', { name: 'Zrušit odkaz' }).click();
+	await expect(page.locator(`[id^="odkaz-"]`).filter({ hasText: 'bratranec Petr' })).toContainText('zrušen');
+
+	await guest.reload();
+	await expect(guest.getByText('Tento odkaz už neplatí')).toBeVisible();
+	await guestContext.close();
 });
