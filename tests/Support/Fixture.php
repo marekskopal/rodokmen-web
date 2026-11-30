@@ -250,6 +250,8 @@ final class Fixture
 			forceHttps: $forceHttps,
 			syncToken: $syncToken,
 			searchHint: $searchHint,
+			// Next to the data folder, never in it: an upload replaces that folder.
+			shareDir: $dataDir . '-shares',
 		);
 	}
 
