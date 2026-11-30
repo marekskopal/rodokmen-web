@@ -52,9 +52,16 @@ final class ShareScope
 		return $this->share->ancestorsRoot !== null ? $this->repository->person($this->share->ancestorsRoot) : null;
 	}
 
+	/** Also for an old slug of the person (an alias in site.json), as the family's pages accept it. */
 	public function allowsPerson(?string $slug): bool
 	{
-		return $slug !== null && isset($this->ancestors()[$slug]);
+		if ($slug === null) {
+			return false;
+		}
+
+		$ancestors = $this->ancestors();
+
+		return isset($ancestors[$slug]) || isset($ancestors[$this->repository->person($slug)->slug ?? '']);
 	}
 
 	/**
@@ -95,6 +102,43 @@ final class ShareScope
 		}
 
 		return $this->ancestors;
+	}
+
+	/**
+	 * Generations above the person the guest may still see; null = all, null also for a person outside the scope
+	 * (check allowsPerson() first).
+	 */
+	public function depthAbove(string $slug): ?int
+	{
+		$generation = $this->ancestors()[$slug] ?? null;
+
+		return $generation !== null && $this->share->ancestorsDepth !== null ? $this->share->ancestorsDepth - $generation : null;
+	}
+
+	/** Number of the person's ancestors the guest may see (Repository::ancestorCount within the scope). */
+	public function ancestorCount(string $slug): int
+	{
+		if (!$this->allowsPerson($slug)) {
+			return 0;
+		}
+
+		$count = 0;
+		$queue = [$slug];
+		$seen = [];
+		while ($queue !== []) {
+			$person = $this->repository->person(array_shift($queue));
+			foreach ([$person?->father, $person?->mother] as $parent) {
+				if ($parent === null || isset($seen[$parent]) || !$this->allowsPerson($parent)) {
+					continue;
+				}
+
+				$seen[$parent] = true;
+				$count++;
+				$queue[] = $parent;
+			}
+		}
+
+		return $count;
 	}
 
 	/** Whether the guest sees only the name of the person (the link hides persons who may be living). */

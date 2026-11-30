@@ -17,6 +17,8 @@ use Rodokmen\Site\Data\Model\Story;
 use Rodokmen\Site\Data\Repository;
 use Rodokmen\Site\Data\Stories;
 use Rodokmen\Site\Image\Thumbnails;
+use Rodokmen\Site\Share\Guest;
+use Rodokmen\Site\Share\ShareScope;
 use Stringable;
 use Throwable;
 use const ENT_QUOTES;
@@ -33,13 +35,15 @@ use const PHP_INT_MIN;
  */
 final class View
 {
-	private ?MarkdownConverter $markdown = null;
+	/** @var array<int, MarkdownConverter> by the id of the guest's scope, 0 for the family */
+	private array $markdown = [];
 
 	public function __construct(
 		private readonly Config $config,
 		private readonly Repository $repository,
 		private readonly Stories $stories,
 		private readonly Thumbnails $thumbnails,
+		private readonly Guest $guest = new Guest(),
 	) {
 	}
 
@@ -86,15 +90,32 @@ final class View
 
 	public function markdown(string $text): string
 	{
-		if ($this->markdown === null) {
+		// Links depend on the guest (SkillLinks), so every scope has a converter of its own.
+		$guest = $this->guest();
+		$key = $guest !== null ? spl_object_id($guest) : 0;
+		if (!isset($this->markdown[$key])) {
+			// Only the current guest's converter is kept: a long-running process would otherwise hold one per request.
+			$this->markdown = array_intersect_key($this->markdown, [0 => true]);
 			$environment = new Environment(['html_input' => 'escape', 'allow_unsafe_links' => false]);
 			$environment->addExtension(new CommonMarkCoreExtension());
 			$environment->addExtension(new GithubFlavoredMarkdownExtension());
-			$environment->addEventListener(DocumentParsedEvent::class, new SkillLinks());
-			$this->markdown = new MarkdownConverter($environment);
+			$environment->addEventListener(DocumentParsedEvent::class, new SkillLinks($guest));
+			$this->markdown[$key] = new MarkdownConverter($environment);
 		}
 
-		return (string) $this->markdown->convert($text);
+		return (string) $this->markdown[$key]->convert($text);
+	}
+
+	/** The login form leading back to the page a guest is on. */
+	public function guestLoginUrl(): string
+	{
+		return $this->guest->loginUrl();
+	}
+
+	/** The share link the page is shown through; null for the family. */
+	public function guest(): ?ShareScope
+	{
+		return $this->guest->scope();
 	}
 
 	/** Example for the search field (SITE_SEARCH_HINT), so that it can name the family's own surnames and places. */
@@ -194,7 +215,8 @@ final class View
 
 	public function years(Person $person): string
 	{
-		return $person->y;
+		// A share link that hides persons who may be living shows only their names.
+		return $this->guest()?->hidesDetailsOf($person) === true ? '' : $person->y;
 	}
 
 	/**
@@ -313,7 +335,22 @@ final class View
 	 */
 	public function storyMenu(): ?array
 	{
-		return $this->repository->isAvailable() ? $this->stories->menu() : null;
+		if (!$this->repository->isAvailable()) {
+			return null;
+		}
+
+		$guest = $this->guest();
+		if ($guest === null) {
+			return $this->stories->menu();
+		}
+
+		$stories = $guest->stories();
+
+		return match (count($stories)) {
+			0 => null,
+			1 => [$stories[0]->url(), $stories[0]->title],
+			default => ['/pribehy', 'Příběhy'],
+		};
 	}
 
 	/** Label of the link to a story (web.json → pribeh.tlacitko for the main one). */

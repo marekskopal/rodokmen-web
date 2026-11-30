@@ -10,7 +10,7 @@ use Rodokmen\Site\Config;
 use Rodokmen\Site\Http\TrustedProxies;
 
 /**
- * File-based brute force protection. Every scope (the login form, the sync API) counts failures separately:
+ * File-based brute force protection. Every scope (the login form, the sync API, share links) counts failures separately:
  * after MaxAttempts failures from one client (an address, an IPv6 /64 network) within Window seconds, further
  * attempts are refused until the window passes. The login form also has a limit for all clients together, so that
  * guesses spread over many addresses are slowed down as well; it only blocks new browsers. A browser that has logged
@@ -19,7 +19,7 @@ use Rodokmen\Site\Http\TrustedProxies;
  * The login form checks and counts an attempt in one locked step (reserve(), then release() after a success), so
  * a burst of parallel guesses cannot all pass the check before any of them is counted. The sync API counts only
  * failures (retryAfter(), registerFailure()): a sync sends several requests in parallel with the same token, and
- * its random token cannot be guessed in a handful of tries anyway.
+ * its random token cannot be guessed in a handful of tries anyway; the same holds for the signature of a share link.
  */
 final readonly class LoginThrottle
 {

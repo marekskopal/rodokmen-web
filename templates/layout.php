@@ -7,7 +7,14 @@ $bare ??= false;
 $wide ??= false;
 $siteTitle = $repo->title();
 $storyMenu = $v->storyMenu();
-$items = [
+// A guest of a share link sees only the pages of the link (AuthMiddleware), so the menu offers nothing else.
+$guest = $v->guest();
+$guestRoot = $guest?->root();
+$home = $guest !== null ? ($guest->startUrl() ?? '/') : '/';
+$items = $guest !== null ? [
+    ...($storyMenu !== null ? ['story' => $storyMenu] : []),
+    ...($guestRoot !== null ? ['explorer' => [$v->explorerUrl($guestRoot->slug), 'Předci']] : []),
+] : [
     'home' => ['/', 'Úvod'],
     ...($storyMenu !== null ? ['story' => $storyMenu] : []),
     'explorer' => ['/predci', 'Předci'],
@@ -17,6 +24,7 @@ $items = [
     'documents' => ['/dokumenty', 'Fotografie'],
     'notes' => ['/zajimavosti', 'Zajímavosti'],
 ];
+$expires = $guest?->share->expires;
 ?><!doctype html>
 <html lang="cs">
 <head>
@@ -25,7 +33,7 @@ $items = [
     <meta name="robots" content="noindex, nofollow">
     <title><?= $v->e(($title ?? '') !== $siteTitle && ($title ?? '') !== '' ? $title . ' · ' . $siteTitle : $siteTitle) ?></title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/assets/app.css?v=17">
+    <link rel="stylesheet" href="/assets/app.css?v=18">
     <?php if (($nav === 'map') || !empty($needsMap)): ?>
         <?php /* Built by `pnpm build` from package.json; the query changes with the Leaflet version (cache). */ ?>
         <link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.css?v=1.9.4">
@@ -39,7 +47,7 @@ $items = [
 <?php if (!$bare): ?>
 <header class="top">
     <div class="top-inner">
-        <a class="brand" href="/">
+        <a class="brand" href="<?= $v->e($home) ?>">
             <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29V15M16 15c0-5 3-8 8-9M16 15c0-5-3-8-8-9M16 20c0-3 2-5 5-6M16 20c0-3-2-5-5-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
             <span><?= $v->e($siteTitle) ?></span>
         </a>
@@ -50,13 +58,23 @@ $items = [
             <?php foreach ($items as $key => [$href, $label]): ?>
                 <a href="<?= $href ?>" class="<?= $nav === $key ? 'active' : '' ?>"><?= $v->e($label) ?></a>
             <?php endforeach ?>
+            <?php if ($guest === null): ?>
             <a href="/hledat" class="nav-search <?= $nav === 'search' ? 'active' : '' ?>" aria-label="Hledat">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                 <span>Hledat</span>
             </a>
+            <?php endif ?>
         </nav>
     </div>
 </header>
+<?php if ($guest !== null): ?>
+<p class="share-banner">
+    <span>
+        Sdílený pohled<?= $guest->share->label !== '' ? ' pro ' . $v->e($guest->share->label) : '' ?><?= $expires !== null ? ' · platí do ' . $v->e(date('j. n. Y', $expires)) : '' ?>
+    </span>
+    <a href="<?= $v->e($v->guestLoginUrl()) ?>">Jsem z rodiny, přihlásit se</a>
+</p>
+<?php endif ?>
 <?php endif ?>
 <main class="<?= $bare ? '' : 'page' ?> <?= $wide ? 'page-wide' : '' ?>">
 <?= $content ?>
@@ -73,11 +91,15 @@ $items = [
             <?php endif ?>
         </p>
         <p class="foot-links">
+            <?php if ($guest !== null): ?>
+            <button type="button" class="linklike" data-theme-toggle>Světlý / tmavý režim</button>
+            <?php else: ?>
             <a href="/denik">Deník hledání</a>
             <a href="/hledame">Co ještě hledáme</a>
             <a href="/export/rodokmen.ged" download title="Rodokmen pro jiné genealogické programy (GEDCOM)">Stáhnout GEDCOM</a>
             <button type="button" class="linklike" data-theme-toggle>Světlý / tmavý režim</button>
             <form method="post" action="/odhlasit" class="inline"><button type="submit" class="linklike">Odhlásit</button></form>
+            <?php endif ?>
         </p>
     </div>
 </footer>

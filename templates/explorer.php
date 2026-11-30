@@ -5,9 +5,12 @@
 /** @var list<list<string|null>> $generations */
 /** @var list<int> $deeper */
 /** @var list<string>|null $path */
-/** @var Rodokmen\Site\Data\Model\Person $home */
+/** @var Rodokmen\Site\Data\Model\Person $home the default person, for a guest the shared one */
+/** @var Rodokmen\Site\Data\Model\Person|null $child */
+/** @var bool|null $limited a guest's share link ends at this person, the tree goes on */
 $roles = [1 => ['otec', 'matka'], 2 => ['děd', 'babička'], 3 => ['praděd', 'prababička']];
-$child = $repo->person($person->child);
+$guest = $v->guest();
+$limited ??= false;
 ?>
 <div class="explorer-head">
     <div>
@@ -23,11 +26,13 @@ $child = $repo->person($person->child);
         <?php endif ?>
     </div>
     <div class="explorer-actions">
+        <?php if ($guest === null): ?>
         <a class="btn btn-primary" href="/strom/<?= $v->e(rawurlencode($person->slug)) ?>">Celý strom předků</a>
         <a class="btn" href="/vejir/<?= $v->e(rawurlencode($person->slug)) ?>">Vějíř předků</a>
         <a class="btn" href="<?= $v->e($v->personUrl($person->slug)) ?>">Detail osoby</a>
         <a class="btn" href="/predci/<?= $v->e(rawurlencode($person->slug)) ?>/tisk">Vytisknout vývod</a>
         <a class="btn" href="/predci/<?= $v->e(rawurlencode($person->slug)) ?>/plakat">Plakát předků</a>
+        <?php endif ?>
         <?php if ($person->slug !== $home->slug): ?>
             <a class="btn btn-ghost" href="<?= $v->e($v->explorerUrl($home->slug)) ?>">Zpět na <?= $v->e($home->name) ?></a>
         <?php endif ?>
@@ -54,7 +59,8 @@ $child = $repo->person($person->child);
     <?php endfor ?>
     <div class="hg-row hg-focus" style="--n: 1">
         <div class="hg-cell">
-            <?php $p = $person; $role = $person->rel; $size = 'pcard-focus'; $explore = false; require __DIR__ . '/partials/person-card.php'; $explore = true; $size = '' ?>
+            <?php /* The relation to the family's default person means nothing to a guest. */ ?>
+            <?php $p = $person; $role = $guest === null ? $person->rel : ''; $size = 'pcard-focus'; $explore = false; require __DIR__ . '/partials/person-card.php'; $explore = true; $size = '' ?>
         </div>
     </div>
     <?php if ($child !== null): ?>
@@ -66,7 +72,9 @@ $child = $repo->person($person->child);
     <?php endif ?>
 </div>
 
-<?php if (count($generations) === 1): ?>
+<?php if ($limited): ?>
+    <p class="empty-note">Další předky této osoby odkaz nesdílí.</p>
+<?php elseif (count($generations) === 1): ?>
     <p class="empty-note">O předcích této osoby zatím nic nevíme.</p>
 <?php endif ?>
 

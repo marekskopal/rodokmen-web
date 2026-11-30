@@ -57,12 +57,12 @@ final readonly class Auth
 	{
 		$expires = (string) (time() + $this->config->loginDays * 86400);
 
-		return $this->cookie(self::CookieName, $expires . '.' . $this->sign($expires), (int) $expires, $request);
+		return $this->cookieHeader(self::CookieName, $expires . '.' . $this->sign($expires), (int) $expires, $request);
 	}
 
 	public function logoutCookie(ServerRequestInterface $request): string
 	{
-		return $this->cookie(self::CookieName, '', 1, $request);
+		return $this->cookieHeader(self::CookieName, '', 1, $request);
 	}
 
 	/** Whether the browser has logged in on this website before (a valid device cookie). */
@@ -98,7 +98,7 @@ final readonly class Auth
 		$now = time();
 		$issued = (string) $now;
 
-		return $this->cookie(
+		return $this->cookieHeader(
 			self::DeviceCookieName,
 			$issued . '.' . $this->signDevice($issued),
 			$now + self::DeviceDays * 86400,
@@ -142,7 +142,8 @@ final readonly class Auth
 		return hash_hmac('sha256', 'device|' . $issued, $this->config->secret);
 	}
 
-	private function cookie(string $name, string $value, int $expires, ServerRequestInterface $request, string $path = '/'): string
+	/** Set-Cookie header value of an HttpOnly, SameSite=Lax cookie (Secure over HTTPS); expires 1 removes it. */
+	public function cookieHeader(string $name, string $value, int $expires, ServerRequestInterface $request, string $path = '/'): string
 	{
 		$parts = [
 			$name . '=' . rawurlencode($value),

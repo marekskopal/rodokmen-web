@@ -22,7 +22,8 @@ DEMO_ENV = SITE_FORCE_HTTPS=0 SITE_SYNC_TOKEN= SITE_DEFAULT_PERSON= SITE_SEARCH_
 ## Local server with the demo family on http://localhost:8081 (password: demo)
 demo:
 	php bin/demo-data.php $(CURDIR)/var/demo
-	SITE_DATA_DIR=$(CURDIR)/var/demo SITE_CACHE_DIR=$(CURDIR)/var/demo-cache SITE_LOG_DIR=$(CURDIR)/var/demo-log $(DEMO_ENV) \
+	SITE_DATA_DIR=$(CURDIR)/var/demo SITE_CACHE_DIR=$(CURDIR)/var/demo-cache SITE_LOG_DIR=$(CURDIR)/var/demo-log \
+		SITE_SHARE_DIR=$(CURDIR)/var/demo-shares $(DEMO_ENV) \
 		php -S localhost:8081 -t public bin/dev-router.php
 
 ## Server for the end-to-end tests on http://localhost:8090: fresh demo data, cache and logs in var/e2e
@@ -30,7 +31,8 @@ demo:
 e2e-server:
 	rm -rf $(CURDIR)/var/e2e
 	php bin/demo-data.php $(CURDIR)/var/e2e/data
-	SITE_DATA_DIR=$(CURDIR)/var/e2e/data SITE_CACHE_DIR=$(CURDIR)/var/e2e/cache SITE_LOG_DIR=$(CURDIR)/var/e2e/log $(DEMO_ENV) \
+	SITE_DATA_DIR=$(CURDIR)/var/e2e/data SITE_CACHE_DIR=$(CURDIR)/var/e2e/cache SITE_LOG_DIR=$(CURDIR)/var/e2e/log \
+		SITE_SHARE_DIR=$(CURDIR)/var/e2e/shares $(DEMO_ENV) \
 		PHP_CLI_SERVER_WORKERS=4 php -S localhost:8090 -t public bin/dev-router.php
 
 ## Build and start the Docker container (production-like)
