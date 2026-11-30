@@ -10,6 +10,45 @@ number changes only when old clients or servers could not read it – see *Bundl
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-11-30
+
+Share links: a story, a person's ancestors or both, for relatives who do not have the family password.
+
+**Upgrading.** Docker: `docker compose pull && docker compose up -d`. Apache: `composer install --no-dev` and
+`pnpm install --frozen-lockfile --prod && pnpm build` as after every update. Installed `rodokmen-sync` 1.3.0 keeps
+working. The links are stored in `var/shares` (`SITE_SHARE_DIR`): back it up with the rest of `var/`. A new
+`SITE_SECRET` invalidates every link; a new password does not.
+
+### Website
+
+- **Share links.** "Sdílet" on a story or in the ancestor explorer opens a form, prefilled with the story or the
+  person, for a link that works without the password. It sets:
+  - for whom (the guest sees it);
+  - the story: one, all or none;
+  - whose ancestors, and how many generations;
+  - hiding the details of persons who may be living (on by default): no known death and born less than 100 years
+    ago, the year estimated from the descendants when unknown;
+  - the validity: 1, 7 or 30 days, a year, unlimited or until a date.
+- **What the guest sees.** Only the pages of the link, under a banner saying for whom it is and until when, with a
+  menu of just the stories and the ancestors and no search.
+  - Persons in a shared story lead to their ancestors only when the link shares those too; otherwise only their
+    names remain. Links to register entries, lines and families keep only their text.
+  - The ancestor explorer stays within the depth of the link and never shows the shared person's descendants.
+  - Any other page says it is not shared and leads back. An ended link says so and offers the family the login,
+    which returns to the page.
+- **Managing the links.** `/sdileni` (linked in the footer) lists every link: for whom, what it opens, until when,
+  and how often and when it was last opened.
+  - A working link can be copied.
+  - Any link that is not revoked can be extended, even after it expired, or revoked; the change applies at once.
+- **Security.**
+  - Only visitors logged in with the password manage the links, and changes are refused from other sites.
+  - A link is its id signed with `SITE_SECRET`; the file of the links alone does not reveal them.
+  - Wrong links are throttled per address like the login.
+
+### Bundle format
+
+- Unchanged: format 1.
+
 ## [1.4.1] - 2026-11-23
 
 The painted tree poster can show the descendants down to the home person, the fan's legend explains its colours,
@@ -340,7 +379,8 @@ The first release.
 - Format 1 (`manifest.json` with the SHA-256 and size of every file; `site.json`, `md/*.md`, `img/*.jpg`,
   `full/*.jpg`).
 
-[Unreleased]: https://github.com/marekskopal/rodokmen-web/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/marekskopal/rodokmen-web/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.5.0
 [1.4.1]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.4.1
 [1.4.0]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.4.0
 [1.3.0]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.3.0
