@@ -6,13 +6,17 @@ namespace Rodokmen\Site\View;
 
 use League\CommonMark\Event\DocumentParsedEvent;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
+use Rodokmen\Site\Share\ShareScope;
 
 /**
  * Links in the skill's texts (stories, interesting facts) point to the pages of the skill's own website:
  * /osoba/<slug>/, /zdroj/<key>/, /rod/<slug>/, /rodina/<id>/. Here the addresses have no trailing slash,
  * a register entry is /zapis/<key> and families have no page of their own (the link is dropped, its text kept).
+ *
+ * A guest of a share link gets only links to the pages of the link: a person leads to their ancestors (/predci)
+ * when the link shares them, every other page of the website is dropped. Links to other websites stay.
  */
-final class SkillLinks
+final readonly class SkillLinks
 {
 	/** First path segment on the skill's website => the same page here. */
 	private const Renamed = ['zdroj' => 'zapis'];
@@ -22,6 +26,10 @@ final class SkillLinks
 
 	/** Single pages of the skill's website => their counterpart here (the list of lines is on the home page). */
 	private const Moved = ['rody' => '/'];
+
+	public function __construct(private ?ShareScope $guest = null)
+	{
+	}
 
 	public function __invoke(DocumentParsedEvent $event): void
 	{
@@ -34,6 +42,9 @@ final class SkillLinks
 
 		foreach ($links as $link) {
 			$url = self::rewrite($link->getUrl());
+			if ($url !== null && $this->guest !== null) {
+				$url = self::forGuest($url, $this->guest);
+			}
 			if ($url !== null) {
 				$link->setUrl($url);
 
@@ -44,6 +55,27 @@ final class SkillLinks
 			}
 			$link->detach();
 		}
+	}
+
+	/** The address of a local page (as rewrite() returns it) for the guest; null when the link does not share it. */
+	public static function forGuest(string $url, ShareScope $guest): ?string
+	{
+		if (!str_starts_with($url, '/') || str_starts_with($url, '//')) {
+			return $url;
+		}
+
+		$path = substr($url, 0, strcspn($url, '?#'));
+		$segments = explode('/', trim($path, '/'));
+		if ($segments[0] === 'osoba' && count($segments) === 2) {
+			$slug = rawurldecode($segments[1]);
+
+			return $guest->allowsPerson($slug) ? '/predci/' . rawurlencode($slug) : null;
+		}
+
+		// Without the query (the guest's pages need none), with the anchor (a heading of a story).
+		$hash = strpos($url, '#');
+
+		return $guest->allowsPath($path) ? $path . ($hash !== false ? substr($url, $hash) : '') : null;
 	}
 
 	/** The address on this website; null when it has no such page. Other than local links are kept. */

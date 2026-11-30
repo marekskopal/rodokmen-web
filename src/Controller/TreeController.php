@@ -16,6 +16,7 @@ use Rodokmen\Site\Data\Model\Person;
 use Rodokmen\Site\Data\Model\Story;
 use Rodokmen\Site\Data\Repository;
 use Rodokmen\Site\Data\Stories;
+use Rodokmen\Site\Share\ShareScope;
 use Rodokmen\Site\View\AncestorTable;
 use Rodokmen\Site\View\FanChart;
 use Rodokmen\Site\View\LineSummaries;
@@ -63,6 +64,11 @@ final readonly class TreeController
 	#[RouteGet('/predci[/{slug}]')]
 	public function explorer(ServerRequestInterface $request, array $args): ResponseInterface
 	{
+		$guest = $this->view->guest();
+		if ($guest !== null) {
+			return $this->guestExplorer($guest, $args['slug'] ?? '');
+		}
+
 		$homeSlug = $this->homePerson->slug($request);
 		$person = $this->repository->person($args['slug'] ?? $homeSlug);
 		if ($person === null) {
@@ -85,6 +91,43 @@ final readonly class TreeController
 			'deeper' => $deeper,
 			'path' => $this->repository->pathBetween($person->slug, $homeSlug),
 			'home' => $this->repository->person($homeSlug),
+			'child' => $this->repository->person($person->child),
+		]);
+	}
+
+	/**
+	 * The explorer for a guest of a share link: only the shared person and their ancestors up to the depth of the
+	 * link (AuthMiddleware lets through only those), no descendants, the trail leads to the shared person.
+	 */
+	private function guestExplorer(ShareScope $guest, string $slug): ResponseInterface
+	{
+		$person = $this->repository->person($slug);
+		$root = $guest->root();
+		if ($person === null || $root === null || !$guest->allowsPerson($person->slug)) {
+			throw new NotFoundException();
+		}
+
+		$above = $guest->depthAbove($person->slug);
+		$generations = $this->repository->ancestorGenerations($person->slug, min(self::ExplorerDepth, $above ?? self::ExplorerDepth));
+		$deeper = array_map(
+			static fn (?string $ancestor): int => $ancestor !== null && count($generations) > self::ExplorerDepth ? $guest->ancestorCount(
+				$ancestor,
+			) : 0,
+			$generations[array_key_last($generations)],
+		);
+		$child = $this->repository->person($person->child);
+
+		return $this->view->page('explorer', [
+			'title' => 'Předci – ' . $person->name,
+			'nav' => 'explorer',
+			'person' => $person,
+			'generations' => $generations,
+			'deeper' => $deeper,
+			'path' => $this->repository->pathBetween($person->slug, $root->slug),
+			'home' => $root,
+			'child' => $child !== null && $guest->allowsPerson($child->slug) ? $child : null,
+			// The link ends here although the tree goes on.
+			'limited' => count($generations) === 1 && $this->repository->ancestorCount($person->slug) > 0,
 		]);
 	}
 

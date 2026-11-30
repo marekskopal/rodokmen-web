@@ -176,7 +176,7 @@ final readonly class SourcesController
 	#[RouteGet('/pribehy')]
 	public function storyList(): ResponseInterface
 	{
-		$stories = $this->stories->all();
+		$stories = $this->visibleStories();
 		if ($stories === []) {
 			throw new NotFoundException();
 		}
@@ -253,8 +253,14 @@ final readonly class SourcesController
 			'nav' => 'story',
 			'story' => $story,
 			'html' => $this->view->markdown($story->text),
-			'more' => count($this->stories->all()) > 1,
+			'more' => count($this->visibleStories()) > 1,
 		]);
+	}
+
+	/** @return list<Story> all stories, for a guest those of their share link */
+	private function visibleStories(): array
+	{
+		return $this->view->guest()?->stories() ?? $this->stories->all();
 	}
 
 	/** Words of rendered markdown for the search, without the markup. */

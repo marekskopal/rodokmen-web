@@ -9,4 +9,6 @@ enum ThrottleScope: string
 {
 	case Login = 'login';
 	case Sync = 'sync';
+	/** Opening a share link with a wrong signature. */
+	case Share = 'share';
 }
