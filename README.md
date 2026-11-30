@@ -189,6 +189,7 @@ Environment variables, or `.env` in the project root:
 | `SITE_LOG_DIR` | Log folder (default `log/`). [Tracy](https://tracy.nette.org) writes `error.log`, `warning.log` (failed logins), `info.log` (data uploads), `critical.log` and an HTML report `error--*.html` for every exception. |
 | `SITE_LOG_STDERR` | `1` (default) also copies every record to stderr – Apache's error log, the container log in Docker. |
 | `SITE_DATA_DIR`, `SITE_CACHE_DIR` | Data and cache folders (default `var/data`, `var/cache`). The upload API keeps its releases next to the data folder. |
+| `SITE_SHARE_DIR` | Folder of the share links (default `var/shares`), kept outside the data folder that every upload replaces. |
 
 The site title, footer, contact and the texts come from the project's `data/web.json` and data, through the
 export. Changing the password or the secret logs everybody out.

@@ -39,6 +39,8 @@ final readonly class Config
 		public bool $logDebug = false,
 		/** Copy every record to stderr (SITE_LOG_STDERR, default on) – Apache's error log, the container log in Docker. */
 		public bool $logStderr = true,
+		/** Folder of the share links (SITE_SHARE_DIR); outside the data folder, which every upload replaces. */
+		public string $shareDir = '',
 	) {
 	}
 
@@ -73,6 +75,7 @@ final readonly class Config
 			logDir: rtrim($get('SITE_LOG_DIR', $rootDir . '/log'), '/'),
 			logDebug: $get('SITE_LOG_LEVEL', 'production') === 'debug',
 			logStderr: $get('SITE_LOG_STDERR', '1') !== '0',
+			shareDir: rtrim($get('SITE_SHARE_DIR', $rootDir . '/var/shares'), '/'),
 		);
 	}
 
