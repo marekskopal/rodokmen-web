@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 use Psr\Log\NullLogger;
 use Rodokmen\Site\Config;
+use Rodokmen\Site\Data\Model\Evidence;
 use Rodokmen\Site\Data\Model\Person;
 use Rodokmen\Site\Data\Repository;
 use Rodokmen\Site\Data\SiteDataLoader;
@@ -91,7 +92,12 @@ $current = new News($repository, new Stories($repository), $store, new NullLogge
 $people = $repository->people();
 uasort($people, static fn (Person $a, Person $b): int => $b->k <=> $a->k);
 $added = array_slice($people, 0, 3, true);
-$documented = array_slice(array_filter(array_diff_key($people, $added), static fn (Person $p): bool => $p->st === 'doc'), 0, 2, true);
+$documented = array_slice(
+	array_filter(array_diff_key($people, $added), static fn (Person $p): bool => $p->st === Evidence::Documented),
+	0,
+	2,
+	true,
+);
 $older = [];
 $addedRecords = [];
 foreach ($people as $slug => $person) {
@@ -100,7 +106,7 @@ foreach ($people as $slug => $person) {
 
 		continue;
 	}
-	$older[$slug] = isset($documented[$slug]) ? 'prob' : $person->st;
+	$older[$slug] = (isset($documented[$slug]) ? Evidence::Probable : $person->st)->value;
 }
 $store->refresh(
 	NewsIndex::of($older, array_values(array_diff($current->records, $addedRecords)), $current->documents, $current->stories),

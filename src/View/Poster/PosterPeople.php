@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Rodokmen\Site\View\Poster;
 
+use Rodokmen\Site\Data\Model\Evidence;
 use Rodokmen\Site\Data\Model\Person;
 use Rodokmen\Site\Data\Repository;
 use Rodokmen\Site\View\FanChart;
@@ -111,13 +112,13 @@ final readonly class PosterPeople
 	/** Not found in the registers yet: drawn as an empty place with the name in grey. */
 	public function isUnknown(Person $person): bool
 	{
-		return $person->st === 'unk';
+		return $person->st === Evidence::Unknown;
 	}
 
 	/** Only probable or uncertain: paler colour, name in italics. */
 	public function isUncertain(Person $person): bool
 	{
-		return $person->st === 'prob' || $person->st === 'mh';
+		return $person->st->isUncertain();
 	}
 
 	/** CSS class of the person's name and years (with a leading space, or empty). */

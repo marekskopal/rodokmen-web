@@ -26,7 +26,7 @@ $node = static function (string $slug, int $depth, array $seen) use (&$node, $v,
     }
 
     $html = '<li class="ft-node' . ($parents !== [] ? ' ft-has' : '') . '">';
-    $html .= '<div class="ft-card st-' . $v->e($p->st) . ' ft-' . ($p->isFemale() ? 'f' : 'm') . '" style="--c:' . $v->e($repo->lineColor($p->line)) . '">';
+    $html .= '<div class="ft-card st-' . $p->st->value . ' ft-' . ($p->isFemale() ? 'f' : 'm') . '" style="--c:' . $v->e($repo->lineColor($p->line)) . '">';
     $html .= '<a href="' . $v->e($v->personUrl($p->slug)) . '" class="ft-name" title="' . $v->e($p->name) . '">' . $v->e($p->name) . '</a>';
     $html .= '<span class="ft-years">' . $v->statusMark($p->st) . $v->e($v->years($p)) . '</span>';
     if ($parents !== []) {
@@ -75,9 +75,8 @@ $node = static function (string $slug, int $depth, array $seen) use (&$node, $v,
 </div>
 
 <aside class="legend">
-    <span><?= $v->statusMark('doc') ?>doloženo matrikou</span>
-    <span><?= $v->statusMark('prob') ?>pravděpodobné</span>
-    <span><?= $v->statusMark('fam') ?>údaj od rodiny</span>
-    <span><?= $v->statusMark('mh') ?>jen z cizího rodokmenu</span>
+    <?php foreach (Rodokmen\Site\Data\Model\Evidence::cases() as $evidence): ?><?php if ($evidence !== Rodokmen\Site\Data\Model\Evidence::Unknown): ?>
+    <span><?= $v->statusMark($evidence) ?><?= $v->e($evidence->description()) ?></span>
+    <?php endif ?><?php endforeach ?>
     <span class="muted">Barva proužku = rod. Šipkou u osoby sbalíte její předky, kliknutím na jméno otevřete detail.</span>
 </aside>

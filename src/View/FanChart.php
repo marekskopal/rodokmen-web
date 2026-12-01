@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Rodokmen\Site\View;
 
+use Rodokmen\Site\Data\Model\Evidence;
 use Rodokmen\Site\Data\Model\Line;
 use Rodokmen\Site\Data\Model\Person;
 use Rodokmen\Site\Data\Repository;
@@ -129,12 +130,12 @@ final readonly class FanChart
 				}
 
 				$person = $this->repository->person($slug);
-				if ($person === null || $person->st === 'unk') {
+				if ($person === null || $person->st === Evidence::Unknown) {
 					$unknown = true;
 					continue;
 				}
 
-				$uncertain = $uncertain || $this->uncertain($person);
+				$uncertain = $uncertain || $person->st->isUncertain();
 				if ($person->line === null) {
 					$sides = true;
 				} else {
@@ -173,9 +174,9 @@ final readonly class FanChart
 		[$a0, $a1] = $this->angles($g, $i);
 		$years = $this->shortYears($person->y);
 		$style = match ($person->st) {
-			'unk' => ' fan-t-unk',
-			'prob', 'mh' => ' fan-t-prob',
-			default => '',
+			Evidence::Unknown => ' fan-t-unk',
+			Evidence::Probable, Evidence::ForeignTree => ' fan-t-prob',
+			Evidence::Documented, Evidence::Family => '',
 		};
 
 		$text = $g <= self::LastArcGeneration
@@ -213,7 +214,7 @@ final readonly class FanChart
 
 	private function segment(Person $person, int $g, int $i): string
 	{
-		if ($person->st === 'unk') {
+		if ($person->st === Evidence::Unknown) {
 			return sprintf('<path class="fan-seg-unk" d="%s" stroke-width="%s"/>', $this->sector($g, $i), $this->stroke($g));
 		}
 
@@ -229,13 +230,7 @@ final readonly class FanChart
 			$this->view->e($color),
 			self::Opacity[$g],
 		)
-			. ($this->uncertain($person) ? sprintf('<path class="fan-seg-weak" d="%s" fill="url(#fan-hatch)"/>', $sector) : '');
-	}
-
-	/** Probable ancestors and ancestors only from someone else's tree. */
-	private function uncertain(Person $person): bool
-	{
-		return $person->st === 'prob' || $person->st === 'mh';
+			. ($person->st->isUncertain() ? sprintf('<path class="fan-seg-weak" d="%s" fill="url(#fan-hatch)"/>', $sector) : '');
 	}
 
 	/** @return non-empty-list<list<?string>> */

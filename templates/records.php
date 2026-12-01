@@ -1,7 +1,11 @@
 <?php
 /** @var Rodokmen\Site\View\View $v */
 /** @var list<Rodokmen\Site\Data\Model\Record> $records */
-$kinds = array_values(array_unique(array_map(static fn (Rodokmen\Site\Data\Model\Record $r): string => $r->kind, $records)));
+// Each kind once, in the order of its first record.
+$kinds = [];
+foreach ($records as $r) {
+    $kinds[$r->kind->value] ??= $r->kind;
+}
 ?>
 <header class="page-head">
     <p class="eyebrow">Prameny</p>
@@ -14,20 +18,20 @@ $kinds = array_values(array_unique(array_map(static fn (Rodokmen\Site\Data\Model
     <div class="filter-chips" role="group" aria-label="Druh zápisu">
         <button type="button" class="chip chip-btn on" data-filter-kind="">Vše</button>
         <?php foreach ($kinds as $kind): ?>
-            <button type="button" class="chip chip-btn" data-filter-kind="<?= $v->e($kind) ?>"><?= $v->e($v->kindLabel($kind)) ?></button>
+            <button type="button" class="chip chip-btn" data-filter-kind="<?= $kind->value ?>"><?= $v->e($kind->label()) ?></button>
         <?php endforeach ?>
     </div>
 </div>
 
 <div class="record-grid">
     <?php foreach ($records as $r): ?>
-        <a class="record-tile" href="/zapis/<?= $v->e(rawurlencode($r->key)) ?>" data-kind="<?= $v->e($r->kind) ?>"
+        <a class="record-tile" href="/zapis/<?= $v->e(rawurlencode($r->key)) ?>" data-kind="<?= $r->kind->value ?>"
            data-text="<?= $v->e(mb_strtolower($r->title . ' ' . $r->date . ' ' . $r->summary . ' ' . $r->vdesc)) ?>">
             <?php if ($r->img): ?>
                 <span class="record-thumb"><img src="<?= $v->e($v->imageUrl($r->key)) ?>" alt="" loading="lazy"></span>
             <?php endif ?>
             <span class="record-tile-body">
-                <span class="kind kind-<?= $v->e($r->kind) ?>"><?= $v->e($v->kindLabel($r->kind)) ?></span>
+                <span class="kind kind-<?= $r->kind->value ?>"><?= $v->e($r->kind->label()) ?></span>
                 <strong><?= $v->e($r->title) ?></strong>
                 <span class="muted"><?= $v->e($r->date) ?> · <?= $v->e($r->vdesc) ?></span>
             </span>

@@ -35,7 +35,7 @@
                 <tbody>
                 <?php foreach ($people as $p):
                     $placeNames = $repo->placeNamesOf($p->slug); ?>
-                    <tr data-line="<?= $v->e($p->lineSlug ?? '') ?>" data-st="<?= $v->e($p->st) ?>"
+                    <tr data-line="<?= $v->e($p->lineSlug ?? '') ?>" data-st="<?= $p->st->value ?>"
                         data-text="<?= $v->e(mb_strtolower($p->name . ' ' . implode(' ', $placeNames) . ' ' . implode(' ', $p->facts))) ?>">
                         <td><?= $v->personLink($p->slug) ?></td>
                         <td class="nowrap"><?= $v->e($v->years($p)) ?></td>

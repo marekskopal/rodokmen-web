@@ -7,6 +7,7 @@ namespace Rodokmen\Site\News;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 use Rodokmen\Site\Data\Model\Document;
+use Rodokmen\Site\Data\Model\Evidence;
 use Rodokmen\Site\Data\Model\Person;
 use Rodokmen\Site\Data\Model\Record;
 use Rodokmen\Site\Data\Model\Story;
@@ -97,7 +98,7 @@ final class News
 		}
 
 		return NewsIndex::of(
-			array_map(static fn (Person $person): string => $person->st, $this->repository->people()),
+			array_map(static fn (Person $person): string => $person->st->value, $this->repository->people()),
 			array_map(static fn (Record $record): string => $record->key, $this->repository->records()),
 			array_map(static fn (Document $document): string => $document->img, $this->repository->documents()),
 			$stories,
@@ -148,7 +149,7 @@ final class News
 			// Only those still documented: a later correction may have made them probable again.
 			array_values(array_filter(
 				$this->people($entry->documented),
-				static fn (Person $person): bool => $person->st === NewsIndex::Documented,
+				static fn (Person $person): bool => $person->st === Evidence::Documented,
 			)),
 			$this->repository->recordsByKeys($entry->records),
 			self::pick($documents, $entry->documents),

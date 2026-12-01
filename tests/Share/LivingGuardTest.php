@@ -22,6 +22,7 @@ final class LivingGuardTest extends TestCase
 		yield 'no death, born 100 years ago' => ['1926 – ?', [], [], false];
 		yield 'died young' => ['1990 – 2020', [], [], false];
 		yield 'died, unsure year' => ['1950 – asi 2001', [], [], false];
+		yield 'died, full date' => ['1990 – 3. 5. 2020', [], [], false];
 		yield 'only the death is known' => ['† 2010', [], [], false];
 		yield 'death among the facts' => ['1950', ['* 1950 Praha', '† 3. 5. 2001 Brno'], [], false];
 		yield 'a range of birth years is no death' => ['1950/1951', [], [], true];

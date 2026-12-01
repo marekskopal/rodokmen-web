@@ -75,6 +75,26 @@ final class ModelTest extends TestCase
 		self::assertNull($this->person('antonin-novak-2024')->line);
 	}
 
+	#[DataProvider('birthYears')]
+	public function testBirthYearIsNeverTheDeath(string $y, ?int $expected): void
+	{
+		$person = Person::fromReader(ArrayReader::of(['k' => 2, 'slug' => 'otec', 'name' => 'Otec', 'y' => $y]));
+
+		self::assertSame($expected, $person->birthYear());
+	}
+
+	/** @return iterable<string, array{string, int|null}> */
+	public static function birthYears(): iterable
+	{
+		yield 'lifespan' => ['1746 – 1801', 1746];
+		yield 'hyphen' => ['1746 - 1801', 1746];
+		yield 'approximate' => ['asi 1700', 1700];
+		yield 'living' => ['* 2024', 2024];
+		yield 'only the death' => ['? – 1801', null];
+		yield 'only the death, before a year' => ['? – před 1785', null];
+		yield 'only the death, without a dash' => ['† 1801', null];
+	}
+
 	#[DataProvider('shortRelations')]
 	public function testShortRelDropsTheChainOfPra(string $rel, string $expected): void
 	{

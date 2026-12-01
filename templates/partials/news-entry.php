@@ -30,7 +30,7 @@
         <ul class="news-records">
             <?php foreach ($summary->records as $record): ?>
                 <li>
-                    <span class="kind kind-<?= $v->e($record->kind) ?>"><?= $v->e($v->kindLabel($record->kind)) ?></span>
+                    <span class="kind kind-<?= $record->kind->value ?>"><?= $v->e($record->kind->label()) ?></span>
                     <a href="/zapis/<?= $v->e(rawurlencode($record->key)) ?>"><?= $v->e($record->title) ?></a>
                     <span class="muted"><?= $v->e($record->date) ?></span>
                 </li>

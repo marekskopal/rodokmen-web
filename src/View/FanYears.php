@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Rodokmen\Site\View;
 
+use Rodokmen\Site\Data\Year;
+
 /**
  * Short lifespan for the fan chart: "1746 – 1801" → "1746–1801", "? – před 1785" → "† před 1785",
  * "? – po 1849" → "žil 1849", "* 1931" → "* 1931", "1774 – ?" → "1774–?".
@@ -24,12 +26,12 @@ final readonly class FanYears
 	{
 		// A hyphen between spaces stands for the dash too ("1774 - ?"), as in LivingGuard.
 		$y = trim(str_replace(' - ', ' ' . self::Dash . ' ', $y));
-		if (preg_match_all('/\d{4}/', $y, $m) === 0) {
+		$years = Year::all($y);
+		if ($years === []) {
 			// Nothing known stays empty: a person without any date needs no room for one.
 			return '';
 		}
 
-		$years = $m[0];
 		$dash = strpos($y, self::Dash);
 		$head = $dash === false ? $y : substr($y, 0, $dash);
 		$tail = $dash === false ? '' : substr($y, $dash + strlen(self::Dash));
@@ -59,7 +61,7 @@ final readonly class FanYears
 			|| preg_match('/^po\b/u', $y) === 1;
 	}
 
-	private function deathOnly(string $y, string $tail, string $last): string
+	private function deathOnly(string $y, string $tail, int $last): string
 	{
 		if (preg_match('/\bpo\b/u', $tail !== '' ? $tail : $y) === 1) {
 			return 'žil ' . $last;
@@ -69,7 +71,7 @@ final readonly class FanYears
 	}
 
 	/** "† 1682", "† před 1785", "žil 1849"; with blanks "____–1682", "____–před 1785", "____–po 1849" (____ is Blank). */
-	private function withoutBirth(string $y, string $tail, string $last, bool $blanks): string
+	private function withoutBirth(string $y, string $tail, int $last, bool $blanks): string
 	{
 		return $blanks
 			? self::Blank . self::Dash . $this->bounded($tail !== '' ? $tail : $y, $last)
@@ -77,7 +79,7 @@ final readonly class FanYears
 	}
 
 	/** The death of a person whose birth is unknown, with its bound kept: "před 1785", "po 1849", "≈1700", "1682". */
-	private function bounded(string $death, string $last): string
+	private function bounded(string $death, int $last): string
 	{
 		return match (true) {
 			str_contains($death, 'před') => 'před ',
@@ -87,7 +89,7 @@ final readonly class FanYears
 		} . $last;
 	}
 
-	private function death(string $tail, string $last, string $unknown): string
+	private function death(string $tail, int $last, string $unknown): string
 	{
 		if (str_contains($tail, 'před')) {
 			return $unknown;

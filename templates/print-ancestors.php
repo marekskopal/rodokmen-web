@@ -73,7 +73,7 @@ $parent = function (?string $slug, int $number) use ($repo, $v, $listedNumbers):
                     </p>
                     <?php if ($p->facts !== []): ?>
                         <ul class="anc-facts">
-                            <?php foreach ($p->facts as $f): $fact = $v->fact($f); ?>
+                            <?php foreach ($p->facts as $f): $fact = $v->timeline->fact($f); ?>
                                 <li><?php if ($fact['label'] !== ''): ?><strong><?= $v->e($fact['label']) ?>:</strong> <?php endif ?><?= $v->e($fact['text']) ?></li>
                             <?php endforeach ?>
                         </ul>
@@ -86,7 +86,7 @@ $parent = function (?string $slug, int $number) use ($repo, $v, $listedNumbers):
                         <ol class="anc-sources">
                             <?php foreach ($records as $r): ?>
                                 <li>
-                                    <strong><?= $v->e($v->kindLabel($r->kind)) ?></strong> <?= $v->e($r->date) ?> –
+                                    <strong><?= $v->e($r->kind->label()) ?></strong> <?= $v->e($r->date) ?> –
                                     <?= $v->e($r->archive) ?>, <?= $v->e($r->vdesc) ?><?php if ($r->scan > 0): ?>, snímek <?= $r->scan ?><?php endif ?>
                                     <?php if ($r->url !== ''): ?><span class="anc-url"><a href="<?= $v->e($r->url) ?>" target="_blank" rel="noopener noreferrer"><?= $v->e($r->url) ?></a></span><?php endif ?>
                                     <?php if ($transcripts && ($r->orig !== '' || $r->cs !== '')): ?>

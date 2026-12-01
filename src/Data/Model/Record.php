@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Rodokmen\Site\Data\Model;
 
 use Rodokmen\Site\Data\ArrayReader;
+use Rodokmen\Site\Data\Year;
 
 /** Parish register entry (or another source) with its crop, transcription and translation. */
 final readonly class Record
 {
 	public function __construct(
 		public string $key,
-		/** N (birth), O (marriage), Z (death), I (index), S (census) or J (other source). */
-		public string $kind,
+		public RecordKind $kind,
 		public string $date,
 		public string $title,
 		public string $summary,
@@ -38,7 +38,7 @@ final readonly class Record
 	{
 		return new self(
 			$r->string('key'),
-			$r->string('kind'),
+			RecordKind::fromExport($r->string('kind')),
 			$r->string('date', ''),
 			$r->string('title'),
 			$r->string('summary', ''),
@@ -61,6 +61,6 @@ final readonly class Record
 	/** Year in the date (for ordering), 9999 when unknown. */
 	public function year(): int
 	{
-		return preg_match('/(1[5-9]\d\d|20\d\d)/', $this->date, $m) === 1 ? (int) $m[1] : 9999;
+		return Year::first($this->date) ?? 9999;
 	}
 }
