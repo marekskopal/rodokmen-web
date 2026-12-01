@@ -152,6 +152,21 @@ final class PosterTest extends TestCase
 		self::assertStringContainsString('Josef Novák', $svg);
 	}
 
+	#[DataProvider('layouts')]
+	public function testUnknownYearsCanBeLeftToWriteIn(PosterLayout $layout): void
+	{
+		$plain = $this->poster->render($this->root(), $this->options($layout))->svg;
+		$blanks = $this->poster->render($this->root(), $this->options($layout, blanks: true))->svg;
+
+		// Jan (1990 – ?) and Marie (1992 – ?) have no known death.
+		self::assertStringContainsString('1990–?', $plain);
+		self::assertStringNotContainsString(FanYears::Blank, $plain);
+		self::assertStringContainsString('1990–' . FanYears::Blank, $blanks);
+		self::assertStringContainsString('1992–' . FanYears::Blank, $blanks);
+		self::assertStringNotContainsString('–?', $blanks);
+		self::assertNotFalse(simplexml_load_string($blanks), 'well-formed SVG');
+	}
+
 	public function testTitleIsEscaped(): void
 	{
 		$options = new PosterOptions(
@@ -617,9 +632,9 @@ final class PosterTest extends TestCase
 		return [$repository, $poster];
 	}
 
-	private function options(PosterLayout $layout, int $depth = 2): PosterOptions
+	private function options(PosterLayout $layout, int $depth = 2, bool $blanks = false): PosterOptions
 	{
-		return new PosterOptions($layout, PaperFormat::A1, Orientation::Landscape, $depth, PosterStyle::Simple, '');
+		return new PosterOptions($layout, PaperFormat::A1, Orientation::Landscape, $depth, PosterStyle::Simple, '', blanks: $blanks);
 	}
 
 	private function root(): Person

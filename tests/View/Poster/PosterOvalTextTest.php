@@ -142,6 +142,12 @@ final class PosterOvalTextTest extends TestCase
 		self::assertLessThan($widths->of('Mm', PosterStyle::Historical), $widths->of('il', PosterStyle::Historical) * 2);
 		self::assertGreaterThan($name, $widths->of('Vyprachtická', PosterStyle::Historical, true), 'the italics are wider');
 		self::assertEqualsWithDelta(.8 * 1.02, $widths->of('ß', PosterStyle::Historical), 1e-9, 'an unknown letter is wide');
+		self::assertSame(
+			$widths->of('1774', PosterStyle::Historical, true),
+			$widths->of(FanYears::Blank, PosterStyle::Historical, true),
+			'the room for a year is as wide as one',
+		);
+		self::assertSame($widths->of('1774', PosterStyle::Historical), $widths->of(FanYears::Blank, PosterStyle::Historical));
 	}
 
 	private function renamed(Person $person, string $name): Person

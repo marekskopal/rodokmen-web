@@ -99,6 +99,10 @@ $partSwitches = static function (string $main, string $label, array $parts) use 
                 </select>
             </label>
         <?php endif ?>
+        <label class="filter-check poster-blanks">
+            <input type="checkbox" name="dopsat" value="1" <?= $options->blanks ? 'checked' : '' ?>>
+            Neznámé roky jako místo k dopsání
+        </label>
         <div class="poster-title-field">
             <label class="field"><span class="field-label">Nadpis</span>
                 <input type="text" class="filter-text" name="nadpis" value="<?= $v->e($options->title) ?>" maxlength="<?= PosterOptions::MaxTitleLength ?>" placeholder="<?= $v->e($heading) ?>">

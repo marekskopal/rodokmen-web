@@ -40,22 +40,25 @@ final readonly class PosterBoxText
 	{
 	}
 
-	/** @param list<Person> $people the ancestors of one generation, in boxes of $width × $height */
-	public function fit(array $people, float $width, float $height, float $maxFont): BoxText
+	/**
+	 * @param list<Person> $people the ancestors of one generation, in boxes of $width × $height
+	 * @param bool $blanks unknown years as room to write them in by hand
+	 */
+	public function fit(array $people, float $width, float $height, float $maxFont, bool $blanks = false): BoxText
 	{
-		[$across, $acrossTwo] = $this->fitAlong($people, $width, $height);
-		[$along, $alongTwo] = $this->fitAlong($people, $height, $width);
+		[$across, $acrossTwo] = $this->fitAlong($people, $width, $height, $blanks);
+		[$along, $alongTwo] = $this->fitAlong($people, $height, $width, $blanks);
 
 		return $along > $across * self::AlongBonus
-			? new BoxText(min($maxFont, $along), $alongTwo, true)
-			: new BoxText(min($maxFont, $across), $acrossTwo, false);
+			? new BoxText(min($maxFont, $along), $alongTwo, true, blanks: $blanks)
+			: new BoxText(min($maxFont, $across), $acrossTwo, false, blanks: $blanks);
 	}
 
 	/** Name and years centred at $cx, $cy. */
 	public function write(Person $person, string $class, float $cx, float $cy, BoxText $text): string
 	{
 		$size = $text->size;
-		$years = $this->years->format($person->y);
+		$years = $this->years->format($person->y, $text->blanks);
 		$out = sprintf('<g transform="translate(%.1f,%.1f)%s">', $cx, $cy, $text->turned ? ' rotate(-90)' : '');
 		if ($text->twoLines && $years !== '') {
 			return $out
@@ -80,9 +83,9 @@ final readonly class PosterBoxText
 	 *
 	 * @return list<array{string, float, float}>
 	 */
-	public function extents(Person $person, bool $twoLines): array
+	public function extents(Person $person, bool $twoLines, bool $blanks = false): array
 	{
-		$years = $this->years->format($person->y);
+		$years = $this->years->format($person->y, $blanks);
 		if ($twoLines && $years !== '') {
 			return [
 				[$person->name, 1.0, self::Ascent - self::NameBaseline],
@@ -99,12 +102,12 @@ final readonly class PosterBoxText
 	 * @param list<Person> $people
 	 * @return array{float, bool} font size, two lines
 	 */
-	private function fitAlong(array $people, float $length, float $cross): array
+	private function fitAlong(array $people, float $length, float $cross, bool $blanks): array
 	{
 		$room = $length * .9;
 		[$one, $two] = [$cross * .7, $cross * .85 / (1 + self::YearsSize * 1.3)];
 		foreach ($people as $person) {
-			$years = $this->years->format($person->y);
+			$years = $this->years->format($person->y, $blanks);
 			$name = $this->geometry->fit($person->name, $room, INF);
 			$one = min($one, $this->geometry->fit(trim($person->name . ' ' . $years), $room, INF));
 			$two = min($two, $years === '' ? $name : min($name, $this->geometry->fit($years, $room, INF) / self::YearsSize));

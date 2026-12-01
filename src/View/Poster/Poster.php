@@ -194,7 +194,7 @@ final readonly class Poster
 			'<g transform="translate(%.1f,%.1f)">%s</g>',
 			$margin + $areaWidth / 2,
 			$cy,
-			$this->fan->render($generations, $options->style, $radius, $half, $defs),
+			$this->fan->render($generations, $options->style, $radius, $half, $defs, $options->blanks),
 		);
 
 		$parts = $options->parts;
@@ -267,8 +267,9 @@ final readonly class Poster
 					$size * .9,
 					$options->parts->footerLeft(),
 					$descendants,
+					$options->blanks,
 				)
-				: $this->tree->render($generations, $options->style, $areaWidth, $treeHeight, $upward, $size * .9),
+				: $this->tree->render($generations, $options->style, $areaWidth, $treeHeight, $upward, $size * .9, $options->blanks),
 		);
 
 		// The painted tree colours men and women, not the family lines: it lists no lines.

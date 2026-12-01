@@ -37,7 +37,15 @@ final readonly class PosterTree
 	}
 
 	/** @param non-empty-list<list<?string>> $generations from Repository::ancestorGenerations(), the person first */
-	public function render(array $generations, PosterStyle $style, float $width, float $height, bool $upward, float $maxFont,): string
+	public function render(
+		array $generations,
+		PosterStyle $style,
+		float $width,
+		float $height,
+		bool $upward,
+		float $maxFont,
+		bool $blanks = false,
+	): string
 	{
 		$depthSize = ($upward ? $height : $width) / count($generations);
 		$breadth = $upward ? $width : $height;
@@ -51,7 +59,7 @@ final readonly class PosterTree
 			$boxBreadth = $this->boxBreadth($slot, $breadth, $boxDepth, $upward);
 			$people = array_values(array_filter($row));
 			[$w, $h] = $upward ? [$boxBreadth, $boxDepth] : [$boxDepth, $boxBreadth];
-			$text = $this->text->fit($people, $w, $h, $maxFont);
+			$text = $this->text->fit($people, $w, $h, $maxFont, $blanks);
 			foreach ($row as $i => $person) {
 				$rect = $this->place($g, $i, $depthSize, $slot, $boxBreadth, $height, $upward);
 				$boxes .= $this->box($person, $g, $i, $style, $rect, $stroke, $text);

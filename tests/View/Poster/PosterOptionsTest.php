@@ -43,6 +43,18 @@ final class PosterOptionsTest extends TestCase
 		self::assertTrue(PosterOptions::hasDepth($query));
 	}
 
+	public function testBlanksForUnknownYearsTravelInTheQuery(): void
+	{
+		self::assertFalse(PosterOptions::fromQuery([], 7)->blanks, 'off by default');
+
+		$options = PosterOptions::fromQuery(['dopsat' => '1'], 7);
+
+		self::assertTrue($options->blanks);
+		self::assertStringContainsString('dopsat=1', $options->query(false));
+		self::assertTrue($options->withDepth(3)->blanks);
+		self::assertStringNotContainsString('dopsat', PosterOptions::fromQuery([], 7)->query(false));
+	}
+
 	public function testReadsTheTreeLayouts(): void
 	{
 		self::assertSame(PosterLayout::Tree, PosterOptions::fromQuery(['rozvrzeni' => 'strom'], 3)->layout);

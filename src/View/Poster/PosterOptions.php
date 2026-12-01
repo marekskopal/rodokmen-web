@@ -19,6 +19,8 @@ final readonly class PosterOptions
 		public PosterParts $parts = new PosterParts(),
 		/** Slug of the descendant down to whom the painted tree shows the person's descendants; '' for none. */
 		public string $descendant = '',
+		/** Unknown years as room to write them in by hand instead of "?" (FanYears::format()). */
+		public bool $blanks = false,
 	) {
 	}
 
@@ -42,6 +44,7 @@ final readonly class PosterOptions
 			mb_substr($title, 0, self::MaxTitleLength),
 			PosterParts::fromQuery($query),
 			trim(self::string($query, 'potomci')),
+			self::string($query, 'dopsat') === '1',
 		);
 	}
 
@@ -66,6 +69,7 @@ final readonly class PosterOptions
 			$this->title,
 			$this->parts,
 			$this->descendant,
+			$this->blanks,
 		);
 	}
 
@@ -84,6 +88,7 @@ final readonly class PosterOptions
 			'styl' => $this->style->value,
 			'nadpis' => $this->title,
 			'potomci' => $this->descendant,
+			'dopsat' => $this->blanks ? '1' : '',
 		] + $this->parts->query(), static fn (string $value): bool => $value !== ''));
 	}
 

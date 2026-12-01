@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Rodokmen\Site\View\Poster;
 
 use Rodokmen\Site\View\FanGeometry;
+use Rodokmen\Site\View\FanYears;
 
 /**
  * Width of a line of text in units of its font size. The historical style writes in EB Garamond, which the poster
@@ -14,7 +15,10 @@ use Rodokmen\Site\View\FanGeometry;
  */
 final readonly class PosterTextWidth
 {
-	/** Letters of EB Garamond SemiBold by their width; any other is taken as wide as Default. */
+	/**
+	 * Letters of EB Garamond SemiBold by their width; any other is taken as wide as Default. The figure spaces of
+	 * FanYears::Blank are as wide as the digits.
+	 */
 	private const Garamond = [
 		'.23' => ' ',
 		'.29' => 'iíjlľĺł.,\'',
@@ -22,7 +26,7 @@ final readonly class PosterTextWidth
 		'.39' => 'rřŕ?',
 		'.43' => 'aáäcčeéězž',
 		'.5' => 'goóöôvxyýSŠ',
-		'.56' => 'bdďhknňpquúůü0123456789≈~',
+		'.56' => 'bdďhknňpquúůü0123456789≈~' . FanYears::Blank,
 		'.62' => 'BEÉĚFLĽĹŁPZŽ–',
 		'.73' => 'AÁÄCČTŤVYÝGw',
 		'.77' => 'DĎOÓÖÔRŘŔUÚŮÜKXQ',
@@ -39,7 +43,7 @@ final readonly class PosterTextWidth
 		'.39' => 'fťIÍ?eéě',
 		'.47' => 'rřŕzžgoóöôvyý',
 		'.5' => 'xp',
-		'.53' => 'aáäSŠbkq0123456789~F',
+		'.53' => 'aáäSŠbkq0123456789~F' . FanYears::Blank,
 		'.56' => 'dh≈',
 		'.62' => 'ďnňuúůüBEÉĚLĽĹŁP–',
 		'.67' => 'ZŽCČTŤYÝ',

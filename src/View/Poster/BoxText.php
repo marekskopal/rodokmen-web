@@ -16,6 +16,8 @@ final readonly class BoxText
 		public bool $turned,
 		/** The name on two lines too: the given names over the surname (oval plaques of the painted tree). */
 		public bool $split = false,
+		/** Unknown years as room to write them in by hand (FanYears::format()). */
+		public bool $blanks = false,
 	) {
 	}
 }
