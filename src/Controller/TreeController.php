@@ -16,6 +16,7 @@ use Rodokmen\Site\Data\Model\Person;
 use Rodokmen\Site\Data\Model\Story;
 use Rodokmen\Site\Data\Repository;
 use Rodokmen\Site\Data\Stories;
+use Rodokmen\Site\News\News;
 use Rodokmen\Site\Share\ShareScope;
 use Rodokmen\Site\View\AncestorTable;
 use Rodokmen\Site\View\FanChart;
@@ -38,6 +39,7 @@ final readonly class TreeController
 		private AncestorTable $ancestorTable,
 		private LineSummaries $lineSummaries,
 		private Stories $stories,
+		private News $news,
 	)
 	{
 	}
@@ -57,6 +59,8 @@ final readonly class TreeController
 			'intro' => $this->repository->siteConfig()->intro,
 			'mapPlaces' => $this->mapPlaces(),
 			'needsMap' => $this->repository->places() !== [],
+			'news' => $this->news->latest(),
+			'newsSeen' => $this->news->seen($request),
 		]);
 	}
 

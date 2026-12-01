@@ -9,7 +9,7 @@
 </header>
 <div class="gallery gallery-large">
     <?php foreach ($documents as $doc): ?>
-        <figure>
+        <figure id="f-<?= $v->e($doc->img) ?>">
             <a href="<?= $v->e($v->imageUrl($doc->img, true)) ?>" data-lightbox><img src="<?= $v->e($v->imageUrl($doc->img)) ?>"<?= $v->srcset($doc->img, '(max-width: 640px) 100vw, 380px') ?> alt="<?= $v->e($doc->caption) ?>" loading="lazy"></a>
             <figcaption>
                 <?= $v->e($doc->caption) ?>

@@ -41,6 +41,8 @@ final readonly class Config
 		public bool $logStderr = true,
 		/** Folder of the share links (SITE_SHARE_DIR); outside the data folder, which every upload replaces. */
 		public string $shareDir = '',
+		/** Folder of the news history (SITE_NEWS_DIR): what each data upload added; outside the data folder too. */
+		public string $newsDir = '',
 	) {
 	}
 
@@ -76,6 +78,7 @@ final readonly class Config
 			logDebug: $get('SITE_LOG_LEVEL', 'production') === 'debug',
 			logStderr: $get('SITE_LOG_STDERR', '1') !== '0',
 			shareDir: rtrim($get('SITE_SHARE_DIR', $rootDir . '/var/shares'), '/'),
+			newsDir: rtrim($get('SITE_NEWS_DIR', $rootDir . '/var/news'), '/'),
 		);
 	}
 

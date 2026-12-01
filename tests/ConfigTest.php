@@ -21,7 +21,7 @@ final class ConfigTest extends TestCase
 	protected function setUp(): void
 	{
 		$this->dir = Fixture::dataDir();
-		foreach (['SITE_DATA_DIR', 'SITE_CACHE_DIR', 'SITE_SHARE_DIR', 'SITE_DEFAULT_PERSON', 'SITE_TRUST_PROXY', 'SITE_TRUSTED_PROXIES', 'SITE_LOGIN_DAYS', 'SITE_FORCE_HTTPS', 'SITE_TEST_ONLY'] as $name) {
+		foreach (['SITE_DATA_DIR', 'SITE_CACHE_DIR', 'SITE_SHARE_DIR', 'SITE_NEWS_DIR', 'SITE_DEFAULT_PERSON', 'SITE_TRUST_PROXY', 'SITE_TRUSTED_PROXIES', 'SITE_LOGIN_DAYS', 'SITE_FORCE_HTTPS', 'SITE_TEST_ONLY'] as $name) {
 			$this->saved[$name] = getenv($name);
 			putenv($name);
 		}
@@ -42,6 +42,7 @@ final class ConfigTest extends TestCase
 		self::assertSame($this->dir . '/var/data', $config->dataDir);
 		self::assertSame($this->dir . '/var/cache', $config->cacheDir);
 		self::assertSame($this->dir . '/var/shares', $config->shareDir);
+		self::assertSame($this->dir . '/var/news', $config->newsDir);
 		self::assertNull($config->defaultPerson);
 		self::assertSame([], $config->trustedProxies);
 		self::assertSame(30, $config->loginDays);
@@ -52,6 +53,7 @@ final class ConfigTest extends TestCase
 	{
 		putenv('SITE_DATA_DIR=/data/');
 		putenv('SITE_SHARE_DIR=/shares/');
+		putenv('SITE_NEWS_DIR=/news/');
 		putenv('SITE_DEFAULT_PERSON= jan ');
 		putenv('SITE_TRUST_PROXY=1');
 		putenv('SITE_LOGIN_DAYS=0');
@@ -61,6 +63,7 @@ final class ConfigTest extends TestCase
 
 		self::assertSame('/data', $config->dataDir);
 		self::assertSame('/shares', $config->shareDir);
+		self::assertSame('/news', $config->newsDir);
 		self::assertSame('jan', $config->defaultPerson);
 		self::assertSame(Config::PrivateNetworks, $config->trustedProxies, 'SITE_TRUST_PROXY=1 means the private networks');
 		self::assertSame(1, $config->loginDays);

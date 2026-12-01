@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Rodokmen\Site\Tests\Support\Fixture;
+
 require __DIR__ . '/../vendor/autoload.php';
 
 // Deterministic environment: real variables win over site/.env (Config::loadDotEnv), so the suite never
@@ -19,6 +21,8 @@ $testEnv = [
 	'SITE_SEARCH_HINT' => '',
 	// Share links of the suite never land in var/shares of the checkout.
 	'SITE_SHARE_DIR' => sys_get_temp_dir() . '/rodokmen-test-shares-' . getmypid(),
+	// The news history of the suite never lands in var/news of the checkout either.
+	'SITE_NEWS_DIR' => sys_get_temp_dir() . '/rodokmen-test-news-' . getmypid(),
 	// Logs of the suite go to a temporary folder, never into log/ of the checkout.
 	'SITE_LOG_DIR' => sys_get_temp_dir() . '/rodokmen-test-log-' . getmypid(),
 	'SITE_LOG_LEVEL' => 'production',
@@ -27,3 +31,8 @@ $testEnv = [
 foreach ($testEnv as $name => $value) {
 	putenv($name . '=' . $value);
 }
+
+// The suite's news history is written by every page test that renders the home page: nothing of it is left behind.
+register_shutdown_function(static function () use ($testEnv): void {
+	Fixture::removeDir($testEnv['SITE_NEWS_DIR']);
+});
