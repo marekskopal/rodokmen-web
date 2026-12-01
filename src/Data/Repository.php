@@ -25,7 +25,7 @@ use Rodokmen\Site\Data\Model\Stats;
  */
 final class Repository
 {
-	private const DefaultLineColor = '#9a8f7d';
+	public const DefaultLineColor = '#9a8f7d';
 
 	private ?SiteData $data = null;
 

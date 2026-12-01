@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Rodokmen\Site\Controller;
 
-use Laminas\Diactoros\Response\JsonResponse;
+use Laminas\Diactoros\Response\EmptyResponse;
 use Laminas\Diactoros\Response\RedirectResponse;
+use Laminas\Diactoros\Response\TextResponse;
 use League\Route\Http\Exception\NotFoundException;
 use MarekSkopal\Router\Attribute\RouteGet;
 use Psr\Http\Message\ResponseInterface;
@@ -14,12 +15,11 @@ use Rodokmen\Site\Data\Model\Record;
 use Rodokmen\Site\Data\Model\Story;
 use Rodokmen\Site\Data\Repository;
 use Rodokmen\Site\Data\Stories;
+use Rodokmen\Site\Http\ETag;
+use Rodokmen\Site\Search\SearchIndex;
 use Rodokmen\Site\View\MapData;
 use Rodokmen\Site\View\MapMigrations;
 use Rodokmen\Site\View\View;
-use const ENT_HTML5;
-use const ENT_QUOTES;
-use const JSON_UNESCAPED_UNICODE;
 
 /**
  * Map, parish records, documents, notes and search.
@@ -38,6 +38,7 @@ final readonly class SourcesController
 		private View $view,
 		private MapData $mapData,
 		private MapMigrations $mapMigrations,
+		private SearchIndex $searchIndex,
 	)
 	{
 	}
@@ -178,52 +179,18 @@ final readonly class SourcesController
 		]);
 	}
 
-	/** Compact index for client-side search. */
+	/** Compact index for client-side search; 304 while the browser has the index of the current data. */
 	#[RouteGet('/data/hledani.json')]
-	public function searchIndex(): ResponseInterface
+	public function searchIndex(ServerRequestInterface $request): ResponseInterface
 	{
-		$items = [];
-		foreach ($this->repository->people() as $person) {
-			$items[] = [
-				't' => 'osoba',
-				'n' => $person->name,
-				'd' => trim($person->y . ' · ' . $person->rel, ' ·'),
-				'x' => implode(' ', $person->facts) . ' ' . implode(' ', $this->repository->placeNamesOf($person->slug)),
-				'u' => $this->view->personUrl($person->slug),
-				'c' => $this->repository->lineColor($person->line),
-			];
-		}
-		foreach ($this->repository->records() as $record) {
-			$items[] = [
-				't' => 'zápis',
-				'n' => $record->title,
-				'd' => $record->date,
-				'x' => $record->summary . ' ' . $record->vdesc,
-				'u' => '/zapis/' . rawurlencode($record->key),
-				'c' => '#9a8f7d',
-			];
-		}
-		foreach ($this->stories->all() as $story) {
-			$items[] = [
-				't' => 'příběh',
-				'n' => $story->title,
-				'd' => $story->lead,
-				'x' => self::plainText($this->view->markdown($story->text)),
-				'u' => $story->url(),
-				'c' => $this->repository->lineColor($story->line?->k),
-			];
-		}
-		foreach ($this->repository->places() as $place) {
-			$items[] = [
-				't' => 'místo',
-				'n' => $place->name,
-				'd' => '',
-				'x' => '',
-				'u' => '/mapa#' . rawurlencode($place->name),
-				'c' => '#6b8f71'];
+		$fingerprint = $this->searchIndex->fingerprint();
+		$etag = '"' . $fingerprint . '"';
+		$headers = ['Cache-Control' => 'private, max-age=300', 'ETag' => $etag];
+		if (ETag::matches($request, $etag)) {
+			return new EmptyResponse(304, $headers);
 		}
 
-		return new JsonResponse($items, 200, ['Cache-Control' => 'private, max-age=300'], JSON_UNESCAPED_UNICODE);
+		return new TextResponse($this->searchIndex->json($fingerprint), 200, ['Content-Type' => 'application/json', ...$headers]);
 	}
 
 	private function storyPage(Story $story): ResponseInterface
@@ -241,14 +208,6 @@ final readonly class SourcesController
 	private function visibleStories(): array
 	{
 		return $this->view->guest()?->stories() ?? $this->stories->all();
-	}
-
-	/** Words of rendered markdown for the search, without the markup. */
-	private static function plainText(string $html): string
-	{
-		$text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-
-		return trim((string) preg_replace('/\s+/u', ' ', $text));
 	}
 
 	private static function queryString(ServerRequestInterface $request, string $name): string
