@@ -31,6 +31,10 @@ The user interface is in Czech, like the skill.
   line pages and in the search; and a **page for every family line** (`/rod/<line>`) with
   its people by generation. Links in the skill's texts to persons, register entries and lines lead to the pages of
   this website.
+- **News** (`/novinky`): what each upload of the data added – new ancestors, ancestors newly documented by a
+  register entry, new register entries, photos and new or extended stories – with the latest on the home page,
+  marked as new until the visitor has seen them. The website notices new data itself, whichever way they came
+  (API, rsync or a copy); a rollback removes its news again.
 - **Generations**, **map** of places (Leaflet, bundled; map tiles from OpenStreetMap), **register entries**, **photos and documents**, **stories**,
   **research log**, **open questions** and **search**.
 - **GEDCOM export** of the whole tree (GEDCOM 5.5.1) with the register entries as sources, for other genealogy
@@ -194,10 +198,12 @@ Environment variables, or `.env` in the project root:
 | `SITE_LOG_STDERR` | `1` (default) also copies every record to stderr – Apache's error log, the container log in Docker. |
 | `SITE_DATA_DIR`, `SITE_CACHE_DIR` | Data and cache folders (default `var/data`, `var/cache`). The upload API keeps its releases next to the data folder. |
 | `SITE_SHARE_DIR` | Folder of the share links (default `var/shares`), kept outside the data folder that every upload replaces. |
+| `SITE_NEWS_DIR` | Folder of the news history (default `var/news`), also outside the data folder. |
 
 The site title, footer, contact and the texts come from the project's `data/web.json` and data, through the
 export. Changing the password or the secret logs everybody out. A new secret also invalidates every share link;
-a new password does not. Share links are stored in `SITE_SHARE_DIR/shares.json` – back it up with the rest of `var/`.
+a new password does not. Share links are stored in `SITE_SHARE_DIR/shares.json` and the news in `SITE_NEWS_DIR` –
+back them up with the rest of `var/`.
 
 ## Development
 

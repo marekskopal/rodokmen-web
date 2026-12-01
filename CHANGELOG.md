@@ -10,6 +10,23 @@ number changes only when old clients or servers could not read it – see *Bundl
 
 ## [Unreleased]
 
+### Website
+
+- **News.** A new page `/novinky` (linked in the footer) lists what each upload of the data added: new ancestors,
+  ancestors newly documented by a register entry, new register entries, family photos and documents, and new or
+  extended stories, newest first. The home page shows the latest of them under "Nově zjištěno", marked "nové" until
+  the visitor has opened `/novinky`.
+  - The website notices new data itself when the news are shown, whether they came over the sync API, by rsync or
+    as a copy, and compares them with the data it saw before. A rollback removes the news of the upload it undoes.
+  - The history is stored in `var/news` (`SITE_NEWS_DIR`): back it up with the rest of `var/`. The first data after
+    the update are only remembered, so the news start with the next upload.
+  - Guests of share links do not see the news.
+  - `php bin/demo-data.php <folder> <news folder>` also writes a news history for the demo family (`make demo`).
+
+### Bundle format
+
+- Unchanged: format 1.
+
 ## [1.5.0] - 2026-11-30
 
 Share links: a story, a person's ancestors or both, for relatives who do not have the family password.

@@ -9,6 +9,8 @@
 /** @var list<string> $stories */
 /** @var Rodokmen\Site\Data\Model\Intro $intro */
 /** @var list<array{name: string, lat: float, lon: float, colors: list<string>}> $mapPlaces */
+/** @var Rodokmen\Site\News\NewsSummary|null $news */
+/** @var int $newsSeen */
 $sides = [
     'Po otci' => array_values(array_filter($cards, static fn ($c) => $c->isPaternal())),
     'Po matce' => array_values(array_filter($cards, static fn ($c) => !$c->isPaternal())),
@@ -46,6 +48,20 @@ $mother = $repo->person($home->mother);
     <div><strong><?= $stats->records ?></strong><span>zápisů z matrik</span></div>
     <div><strong><?= $stats->generations ?></strong><span>generací</span></div>
 </section>
+
+<?php if ($news !== null): $newsPeople = $news->persons(); $newsUnseen = $news->entry->id > $newsSeen; ?>
+<section class="section home-news<?= $newsUnseen ? ' news-unseen' : '' ?>" aria-labelledby="home-news-title">
+    <h2 class="section-title" id="home-news-title">Nově zjištěno <?php if ($newsUnseen): ?><span class="badge badge-new">nové</span><?php endif ?></h2>
+    <p class="news-phrases">
+        <time datetime="<?= $v->e(date('Y-m-d', $news->entry->time)) ?>"><?= $v->e(date('j. n. Y', $news->entry->time)) ?></time>:
+        <?= $v->e(implode(', ', $news->phrases())) ?>.
+    </p>
+    <?php if ($newsPeople !== []): ?>
+        <p class="chips"><?php foreach (array_slice($newsPeople, 0, 8) as $person): ?><span class="chip"><?= $v->personLink($person->slug) ?> <span class="muted"><?= $v->e($person->y) ?></span></span><?php endforeach ?></p>
+    <?php endif ?>
+    <p><a href="/novinky">Všechny novinky →</a></p>
+</section>
+<?php endif ?>
 
 <?php foreach ($sides as $sideTitle => $sideCards): if ($sideCards === []) { continue; } ?>
 <section class="section">
