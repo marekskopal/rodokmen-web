@@ -480,6 +480,30 @@ final class KernelTest extends TestCase
 			$story,
 		);
 		self::assertSame('application/json', $response->getHeaderLine('Content-Type'));
+		self::assertSame('private, max-age=300', $response->getHeaderLine('Cache-Control'));
+		self::assertMatchesRegularExpression('/^"[0-9a-f]{32}"$/', $response->getHeaderLine('ETag'));
+	}
+
+	public function testSearchIndexAnswers304UntilTheDataChange(): void
+	{
+		$etag = $this->get('/data/hledani.json', loggedIn: true)->getHeaderLine('ETag');
+
+		$cached = $this->kernel->handle($this->request('GET', '/data/hledani.json', true)->withHeader('If-None-Match', $etag));
+		self::assertSame(304, $cached->getStatusCode());
+		self::assertSame('', (string) $cached->getBody());
+		self::assertSame($etag, $cached->getHeaderLine('ETag'));
+
+		// A proxy that compresses the index weakens the tag the browser sends back.
+		$weak = $this->kernel->handle($this->request('GET', '/data/hledani.json', true)->withHeader('If-None-Match', 'W/' . $etag));
+		self::assertSame(304, $weak->getStatusCode());
+
+		// A sync writes new data: the browser's copy is stale.
+		$json = (string) file_get_contents($this->dir . '/site.json');
+		file_put_contents($this->dir . '/site.json', $json . "\n");
+		clearstatcache();
+		$fresh = $this->kernel->handle($this->request('GET', '/data/hledani.json', true)->withHeader('If-None-Match', $etag));
+		self::assertSame(200, $fresh->getStatusCode());
+		self::assertNotSame($etag, $fresh->getHeaderLine('ETag'));
 	}
 
 	public function testAliasRedirectsToCurrentSlug(): void

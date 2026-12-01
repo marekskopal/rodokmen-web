@@ -11,6 +11,7 @@ use MarekSkopal\Router\Attribute\RouteGet;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Rodokmen\Site\Data\Repository;
+use Rodokmen\Site\Http\ETag;
 use Rodokmen\Site\Image\Thumbnails;
 
 /**
@@ -74,7 +75,7 @@ final readonly class ImageController
 	private function file(ServerRequestInterface $request, string $path, string $name, string $type): ResponseInterface
 	{
 		$etag = '"' . md5($name . filemtime($path) . filesize($path)) . '"';
-		if ($request->getHeaderLine('If-None-Match') === $etag) {
+		if (ETag::matches($request, $etag)) {
 			return (new Response('php://memory', 304))->withHeader('ETag', $etag);
 		}
 
