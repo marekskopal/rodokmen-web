@@ -206,17 +206,36 @@
         window.addEventListener('load', () => window.L && fn());
     };
 
+    // Whether one of the years falls into the window [from, from + step); step 0 means every year (and no year).
+    const inWindow = (ev, from, step) => step === 0 || ev.some((y) => y >= from && y < from + step);
+    const years = (el) => (el.dataset.ev || '').split(' ').filter(Boolean).map(Number);
+
+    // A small triangle on a move line, pointing from the parents' place to the child's.
+    const arrow = (a, b) => {
+        const at = [a[0] + (b[0] - a[0]) * 0.7, a[1] + (b[1] - a[1]) * 0.7];
+        const angle = Math.atan2(b[0] - a[0], (b[1] - a[1]) * Math.cos((a[0] * Math.PI) / 180)) * (180 / Math.PI);
+        return L.marker(at, {
+            interactive: false,
+            keyboard: false,
+            icon: L.divIcon({ className: 'migr-arrow', html: `<span style="transform:rotate(${-angle}deg)"></span>`, iconSize: [12, 12], iconAnchor: [6, 6] }),
+        });
+    };
+
     const mapEl = $('#map');
     if (mapEl) whenLeaflet(() => {
         const places = JSON.parse(mapEl.dataset.places);
+        const migrations = JSON.parse(mapEl.dataset.migrations || '[]');
         const map = L.map(mapEl, { scrollWheelZoom: true });
         tiles(map);
         const bounds = [];
         const byName = {};
+        const popup = (p, from, step) => {
+            const list = p.groups.map((g) => g.people.filter((x) => inWindow(x.ev, from, step)).map((x) => `<li><a href="${esc(x.url)}">${esc(x.name)}</a> <span class="muted">${esc(x.y)}</span></li>`).join('')).join('');
+            return `<div class="map-pop"><h4>${esc(p.name)}</h4><ul>${list}</ul></div>`;
+        };
         places.forEach((p) => {
             const m = marker(p.lat, p.lon, p.groups.map((g) => g.color)).addTo(map);
-            const list = p.groups.map((g) => g.people.map((x) => `<li><a href="${esc(x.url)}">${esc(x.name)}</a> <span class="muted">${esc(x.y)}</span></li>`).join('')).join('');
-            m.bindPopup(`<div class="map-pop"><h4>${esc(p.name)}</h4><ul>${list}</ul></div>`);
+            m.bindPopup(popup(p, 0, 0));
             m.on('click', () => {
                 $$('.place').forEach((d) => { d.open = d.dataset.place === p.name; });
                 const d = $(`.place[data-place="${CSS.escape(p.name)}"]`);
@@ -231,10 +250,74 @@
         if (fit.length) map.fitBounds(fit, { padding: [30, 30] });
         $$('.place').forEach((d) => d.addEventListener('toggle', () => {
             const m = byName[d.dataset.place];
-            if (d.open && m) { map.setView(m.getLatLng(), Math.max(map.getZoom(), 10)); m.openPopup(); }
+            if (d.open && m && map.hasLayer(m)) { map.setView(m.getLatLng(), Math.max(map.getZoom(), 10)); m.openPopup(); }
         }));
         const hash = decodeURIComponent(location.hash.slice(1));
         if (byName[hash]) { map.setView(byName[hash].getLatLng(), 11); byName[hash].openPopup(); }
+
+        // Time slider and the moves of the family
+        const time = $('[data-map-time]');
+        if (!time) return;
+        const slider = $('[data-map-year]', time);
+        const label = $('[data-map-label]', time);
+        const toggleMigrations = $('[data-map-migrations]', time);
+        const lines = migrations
+            .filter((e) => byName[e.from] && byName[e.to])
+            .map((e) => {
+                const a = [byName[e.from].getLatLng().lat, byName[e.from].getLatLng().lng];
+                const b = [byName[e.to].getLatLng().lat, byName[e.to].getLatLng().lng];
+                const line = L.polyline([a, b], { color: e.color, weight: 2, opacity: 0.75 })
+                    .bindTooltip(`${esc(e.from)} → ${esc(e.to)}: ${e.people.map(esc).join(', ')}`, { sticky: true });
+                return { e, layer: L.layerGroup([line, arrow(a, b)]) };
+            });
+        let step = 0;
+        const apply = () => {
+            const from = Number(slider.value);
+            slider.closest('label').hidden = step === 0;
+            label.textContent = step === 0 ? '' : `${from}–${from + step - 1}`;
+            let shown = 0;
+            places.forEach((p) => {
+                const on = inWindow(p.ev, from, step);
+                const m = byName[p.name];
+                if (on && !map.hasLayer(m)) m.addTo(map);
+                if (!on && map.hasLayer(m)) m.remove();
+                m.setPopupContent(popup(p, from, step));
+                if (on) shown++;
+            });
+            $$('.place').forEach((d) => {
+                d.hidden = !inWindow(years(d), from, step);
+                $$('li[data-ev]', d).forEach((li) => { li.hidden = !inWindow(years(li), from, step); });
+            });
+            const empty = $('[data-map-empty]');
+            if (empty) empty.hidden = shown > 0;
+            const showLines = Boolean(toggleMigrations && toggleMigrations.checked);
+            lines.forEach(({ e, layer }) => {
+                const on = showLines && inWindow(e.year === null ? [] : [e.year], from, step);
+                if (on && !map.hasLayer(layer)) layer.addTo(map);
+                if (!on && map.hasLayer(layer)) layer.remove();
+            });
+        };
+        $$('[data-map-step]', time).forEach((chip) => chip.addEventListener('click', () => {
+            step = Number(chip.dataset.mapStep);
+            $$('[data-map-step]', time).forEach((c) => {
+                c.classList.toggle('on', c === chip);
+                c.setAttribute('aria-pressed', String(c === chip));
+            });
+            if (step > 0) {
+                // The slider's minimum is a round century, so both steps land on round years.
+                // Read the value before changing the step: the browser snaps it to the nearest new step at once
+                // (1960 would become 2000 instead of 1900).
+                const min = Number(slider.min);
+                const value = Number(slider.value);
+                slider.step = String(step);
+                slider.value = String(min + Math.floor((value - min) / step) * step);
+            }
+            apply();
+        }));
+        slider.addEventListener('input', apply);
+        if (toggleMigrations) toggleMigrations.addEventListener('change', apply);
+        // The browser may restore a checked box when the visitor comes back to the page.
+        apply();
     });
 
     $$('.minimap').forEach((el) => whenLeaflet(() => {

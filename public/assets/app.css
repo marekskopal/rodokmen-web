@@ -383,6 +383,14 @@ a.pcard:hover { transform: translateY(-1px); border-color: var(--c); box-shadow:
 .people tbody tr:hover { background: var(--paper-2); }
 
 /* Map */
+.map-time { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 0 0 14px; }
+.map-year { display: flex; align-items: center; gap: 10px; flex: 1 1 260px; }
+.map-year[hidden] { display: none; }
+.map-year input { flex: 1; accent-color: var(--ink); }
+.map-year output { min-width: 7.5em; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.map-migrations { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; color: var(--ink-2); }
+.migr-arrow span { display: block; width: 0; height: 0; margin: 1px; border-style: solid; border-width: 5px 0 5px 10px; border-color: transparent transparent transparent rgba(0, 0, 0, .65); }
+.place[hidden], .place li[hidden] { display: none; }
 .map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; }
 .map { height: 70vh; min-height: 420px; border-radius: var(--radius); border: 1px solid var(--rule); z-index: 0; }
 .map-list { max-height: 70vh; overflow-y: auto; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); padding: 8px; }
