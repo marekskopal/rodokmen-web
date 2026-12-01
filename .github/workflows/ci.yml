@@ -23,8 +23,20 @@ jobs:
                   coverage: none
                   tools: composer
 
+            # Composer exits with 100 when it cannot run the audit at all, e.g. when Packagist does not answer in
+            # time; advisories and abandoned packages give 1–99 and fail at once. Only the first is tried again.
             - name: Run composer audit
-              run: composer audit --locked --no-dev --abandoned=report
+              run: |
+                  for attempt in 1 2 3; do
+                      status=0
+                      composer audit --locked --no-dev --abandoned=report || status=$?
+                      if [ "$status" -ne 100 ]; then
+                          exit "$status"
+                      fi
+                      echo "::warning::Composer could not reach Packagist (attempt $attempt of 3)"
+                      sleep $((attempt * 15))
+                  done
+                  exit 100
 
     php:
         name: PHP lint and tests
