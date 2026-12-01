@@ -10,6 +10,14 @@ number changes only when old clients or servers could not read it – see *Bundl
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-01
+
+News of every upload, a map that moves through time, posters with room for the missing years, and a faster search.
+
+**Upgrading.** Docker: `docker compose pull && docker compose up -d`. Apache: `composer install --no-dev` and
+`pnpm install --frozen-lockfile --prod && pnpm build` as after every update. Installed `rodokmen-sync` 1.3.0 keeps
+working. The news history is stored in `var/news` (`SITE_NEWS_DIR`): back it up with the rest of `var/`.
+
 ### Website
 
 - **News.** A new page `/novinky` (linked in the footer) lists what each upload of the data added: new ancestors,
@@ -22,6 +30,22 @@ number changes only when old clients or servers could not read it – see *Bundl
     the update are only remembered, so the news start with the next upload.
   - Guests of share links do not see the news.
   - `php bin/demo-data.php <folder> <news folder>` also writes a news history for the demo family (`make demo`).
+- **Map in time.** `/mapa` has a time slider: "Století" or "Desetiletí" and a year show only the places, and the
+  persons in them, with a birth, a marriage, a death or another dated fact there in that period; "Vše" shows all of
+  them as before. The years come from the facts that name the place, otherwise from the year of birth.
+- **Moves of the family.** "Ukázat migrace" on the map draws an arrow from the birthplace of a parent to the
+  birthplace of the child, in the colour of the child's line, with the children's names on hover; the time slider
+  filters them too.
+- **Poster: room for the missing years.** A new choice, "Neznámé roky jako místo k dopsání", writes an unknown year
+  as a blank as wide as four digits ("1774–____") instead of "?", to fill in by hand on the printed poster; in every
+  layout, the preview, printing and the SVG. A hyphen between spaces ("1774 - ?") now counts as the dash, in the
+  website's fan chart too.
+- **Faster search.** The search index is built once per upload of the data and cached in `var/cache/search`; a
+  browser that has the current index gets `304 Not Modified`. Images and the index now also answer `304` behind a
+  proxy that compresses responses (weak `ETag`s from nginx gzip).
+- **Fixes.** A lifespan with only a death ("? – 1801") no longer counts as the year of birth (living persons
+  on share links, GEDCOM). An unknown evidence state or kind of register entry from a newer exporter is read as
+  unknown evidence or another kind of entry instead of breaking the website.
 
 ### Bundle format
 
@@ -396,7 +420,8 @@ The first release.
 - Format 1 (`manifest.json` with the SHA-256 and size of every file; `site.json`, `md/*.md`, `img/*.jpg`,
   `full/*.jpg`).
 
-[Unreleased]: https://github.com/marekskopal/rodokmen-web/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/marekskopal/rodokmen-web/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.6.0
 [1.5.0]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.5.0
 [1.4.1]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.4.1
 [1.4.0]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.4.0
