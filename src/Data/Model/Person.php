@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Rodokmen\Site\Data\Model;
 
 use Rodokmen\Site\Data\ArrayReader;
+use Rodokmen\Site\Data\Year;
 
 /** Ancestor of the default person (one Kekulé number of data/osoby.py). */
 final readonly class Person
@@ -16,8 +17,7 @@ final readonly class Person
 		/** Lifespan as written, e.g. "1746 – 1801". */
 		public string $y,
 		public string $years,
-		/** Evidence: doc, prob, fam, mh or unk. */
-		public string $st,
+		public Evidence $st,
 		public string $status,
 		public int $gen,
 		/** M or F. */
@@ -60,7 +60,7 @@ final readonly class Person
 			$r->string('name'),
 			$r->string('y', ''),
 			$r->string('years', ''),
-			$r->string('st', 'unk'),
+			Evidence::fromExport($r->string('st', Evidence::Unknown->value)),
 			$r->string('status', ''),
 			$r->int('gen', 0),
 			$r->string('sex', 'M'),
@@ -100,10 +100,13 @@ final readonly class Person
 		return preg_replace('/\s*\((?:pra){2,}[^()]*\)$/u', '', $this->rel) ?? $this->rel;
 	}
 
-	/** First four-digit year of the lifespan (birth), or null. */
+	/** Year of birth from the lifespan, or null; a lifespan with only the death ("? – 1801", "† 1801") has none. */
 	public function birthYear(): ?int
 	{
-		return preg_match('/\d{4}/', $this->y, $m) === 1 ? (int) $m[0] : null;
+		// A hyphen between spaces stands for the dash too, as in LivingGuard and FanYears.
+		$birth = preg_split('/–|\s-\s/u', $this->y, 2)[0] ?? $this->y;
+
+		return str_contains($birth, '†') ? null : Year::first($birth);
 	}
 
 	/** @return list<Side> */

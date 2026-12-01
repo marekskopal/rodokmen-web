@@ -18,7 +18,7 @@ if ($p === null): ?>
         <span class="pcard-name">neznámý</span>
     </div>
 <?php else: ?>
-    <<?= $href !== null ? 'a' : 'div' ?> class="pcard <?= $v->e($size) ?> st-<?= $v->e($p->st) ?>"
+    <<?= $href !== null ? 'a' : 'div' ?> class="pcard <?= $v->e($size) ?> st-<?= $p->st->value ?>"
        <?php if ($href !== null): ?>href="<?= $v->e($href) ?>"<?php endif ?>
        style="--c: <?= $v->e($repo->lineColor($p->line)) ?>">
         <?php if (!empty($role)): ?><span class="pcard-role"><?= $v->e($role) ?></span><?php endif ?>

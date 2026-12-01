@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Rodokmen\Site\News;
 
 use Rodokmen\Site\Data\ArrayReader;
+use Rodokmen\Site\Data\Model\Evidence;
 use const JSON_THROW_ON_ERROR;
 use const JSON_UNESCAPED_SLASHES;
 use const JSON_UNESCAPED_UNICODE;
@@ -16,11 +17,8 @@ use const SORT_STRING;
  */
 final readonly class NewsIndex
 {
-	/** Evidence of a person documented by a register entry (Person::$st). */
-	public const Documented = 'doc';
-
 	/**
-	 * @param array<string, string> $people slug => evidence (doc, prob, fam, mh, unk)
+	 * @param array<string, string> $people slug => Evidence value
 	 * @param list<string> $records record keys
 	 * @param list<string> $documents image keys of the family photos and documents
 	 * @param array<string, string> $stories story address => fingerprint of its title, lead and text
@@ -65,7 +63,7 @@ final readonly class NewsIndex
 		$documented = [];
 		foreach ($this->people as $slug => $evidence) {
 			$before = $old->people[$slug] ?? null;
-			if ($evidence === self::Documented && $before !== null && $before !== self::Documented) {
+			if ($evidence === Evidence::Documented->value && $before !== null && $before !== Evidence::Documented->value) {
 				$documented[] = $slug;
 			}
 		}

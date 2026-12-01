@@ -5,7 +5,7 @@ $open ??= false;
 ?>
 <article class="record" id="z-<?= $v->e($r->key) ?>">
     <header class="record-head">
-        <span class="kind kind-<?= $v->e($r->kind) ?>"><?= $v->e($v->kindLabel($r->kind)) ?></span>
+        <span class="kind kind-<?= $r->kind->value ?>"><?= $v->e($r->kind->label()) ?></span>
         <h3><a href="/zapis/<?= $v->e(rawurlencode($r->key)) ?>"><?= $v->e($r->title) ?></a></h3>
         <span class="muted"><?= $v->e($r->date) ?></span>
     </header>

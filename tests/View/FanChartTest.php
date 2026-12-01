@@ -134,6 +134,7 @@ final class FanChartTest extends TestCase
 		yield 'uncertain death' => ['1848 – 1929 (?)', '1848–1929'];
 		yield 'approximate' => ['asi 1700 – 1760', '≈1700–1760'];
 		yield 'empty' => ['? – ?', ''];
+		yield 'before the registers' => ['1490 – 1550', '1490–1550'];
 	}
 
 	#[DataProvider('years')]

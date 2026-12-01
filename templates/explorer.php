@@ -80,9 +80,8 @@ $limited ??= false;
 <?php endif ?>
 
 <aside class="legend">
-    <span><?= $v->statusMark('doc') ?>doloženo matrikou</span>
-    <span><?= $v->statusMark('prob') ?>pravděpodobné</span>
-    <span><?= $v->statusMark('fam') ?>údaj od rodiny</span>
-    <span><?= $v->statusMark('mh') ?>jen z cizího rodokmenu</span>
+    <?php foreach (Rodokmen\Site\Data\Model\Evidence::cases() as $evidence): ?><?php if ($evidence !== Rodokmen\Site\Data\Model\Evidence::Unknown): ?>
+    <span><?= $v->statusMark($evidence) ?><?= $v->e($evidence->description()) ?></span>
+    <?php endif ?><?php endforeach ?>
     <span class="muted">Barva proužku = rod. Klikněte na kohokoli a posunete se o generaci výš.</span>
 </aside>

@@ -11,14 +11,6 @@ use Rodokmen\Site\Data\Repository;
 /** INDI records: the ancestors and the full siblings of the ancestors. */
 final readonly class GedcomPeople
 {
-	private const Status = [
-		'doc' => 'doloženo matrikou',
-		'prob' => 'pravděpodobné',
-		'fam' => 'údaj od rodiny',
-		'mh' => 'jen z cizího rodokmenu',
-		'unk' => 'neznámé',
-	];
-
 	public function __construct(private Repository $repository, private GedcomBlocks $blocks)
 	{
 	}
@@ -39,7 +31,7 @@ final readonly class GedcomPeople
 		}
 
 		$notes[] = $person->note;
-		$status = self::Status[$person->st] ?? $person->st;
+		$status = $person->st->description();
 		$notes[] = 'Věrohodnost: ' . $status . ($person->status !== '' && $person->status !== $status ? ' (' . $person->status . ')' : '');
 		$notes[] = $this->relatives($person);
 		$this->blocks->notes($out, $notes);

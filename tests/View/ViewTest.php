@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Rodokmen\Site\Tests\View;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Rodokmen\Site\Data\Model\Evidence;
 use Rodokmen\Site\Data\Repository;
 use Rodokmen\Site\Data\SiteDataLoader;
 use Rodokmen\Site\Data\Stories;
@@ -117,78 +117,12 @@ final class ViewTest extends TestCase
 
 	public function testStatusMark(): void
 	{
-		self::assertStringContainsString('stm-doc', $this->view->statusMark('doc'));
-		self::assertStringContainsString('doloženo matrikou', $this->view->statusMark('doc'));
-		self::assertStringContainsString('stm-prob', $this->view->statusMark('prob'));
-		self::assertStringContainsString('údaj od rodiny', $this->view->statusMark('fam'));
-		self::assertStringContainsString('stm-mh', $this->view->statusMark('mh'));
-		self::assertSame('', $this->view->statusMark('unk'));
-		self::assertSame('', $this->view->statusMark('<script>'));
-	}
-
-	/** @return iterable<string, array{string, string, string, string}> */
-	public static function facts(): iterable
-	{
-		yield 'birth' => ['* 1. 5. 1990 Praha', 'birth', 'Narození', '1. 5. 1990 Praha'];
-		yield 'marriage' => ['× 2015 Praha', 'marriage', 'Sňatek', '2015 Praha'];
-		yield 'marriage symbol' => ['⚭ 2015', 'marriage', 'Sňatek', '2015'];
-		yield 'death' => ['† 2020', 'death', 'Úmrtí', '2020'];
-		yield 'baptism' => ['pokřtěn 2. 5. 1990', 'birth', 'Křest', 'pokřtěn 2. 5. 1990'];
-		yield 'other' => ['  kovář v Lukavici  ', 'info', '', 'kovář v Lukavici'];
-	}
-
-	#[DataProvider('facts')]
-	public function testFact(string $fact, string $type, string $label, string $text): void
-	{
-		self::assertSame(['type' => $type, 'label' => $label, 'text' => $text], $this->view->fact($fact));
-	}
-
-	public function testFactDate(): void
-	{
-		self::assertSame([1746, 423], $this->view->factDate('* 23. 4. 1746 Lomnice'));
-		self::assertSame([1867, 300], $this->view->factDate('pokřtěn 3/1867'));
-		self::assertSame([2012, 0], $this->view->factDate('† 2012'));
-		self::assertSame([1890, 0], $this->view->factDate('rolník, 1890–1920 v Holicích'));
-		self::assertNull($this->view->factDate('čp. 1234 a 12345'));
-		self::assertNull($this->view->factDate('* Holice čp. 1850'));
-	}
-
-	public function testTimelineRunsFromBirthToDeath(): void
-	{
-		$facts = [
-			'† 3. 1. 1950 Holice',
-			'rolník v Holicích',
-			'× 1919 Holice, Josefa Pokorná',
-			'pokřtěn 15. 2. 1890',
-			'* 14. 2. 1890 Holice čp. 112',
-			'1914–1918 na frontě',
-		];
-
-		self::assertSame(
-			['14. 2. 1890 Holice čp. 112', 'pokřtěn 15. 2. 1890', '1914–1918 na frontě', '1919 Holice, Josefa Pokorná', 'rolník v Holicích', '3. 1. 1950 Holice'],
-			array_column($this->view->timeline($facts), 'text'),
-		);
-		self::assertSame(
-			['narozen v Holicích', 'kovář', 'zemřel v Praze'],
-			array_column($this->view->timeline(['† zemřel v Praze', 'kovář', '* narozen v Holicích']), 'text'),
-		);
-	}
-
-	public function testTimelineKeepsBaptismAfterBirthAndBurialAfterDeath(): void
-	{
-		$facts = ['rolník', 'pohřben 5. 1. 1950 Holice', '† 3. 1. 1950 Holice', 'pokřtěn v Holicích', '* 14. 2. 1890 Holice'];
-
-		self::assertSame(
-			['14. 2. 1890 Holice', 'pokřtěn v Holicích', 'rolník', '3. 1. 1950 Holice', 'pohřben 5. 1. 1950 Holice'],
-			array_column($this->view->timeline($facts), 'text'),
-		);
-	}
-
-	public function testKindLabel(): void
-	{
-		self::assertSame('Křest', $this->view->kindLabel('N'));
-		self::assertSame('Úmrtí', $this->view->kindLabel('Z'));
-		self::assertSame('X', $this->view->kindLabel('X'));
+		self::assertStringContainsString('stm-doc', $this->view->statusMark(Evidence::Documented));
+		self::assertStringContainsString('doloženo matrikou', $this->view->statusMark(Evidence::Documented));
+		self::assertStringContainsString('stm-prob', $this->view->statusMark(Evidence::Probable));
+		self::assertStringContainsString('údaj od rodiny', $this->view->statusMark(Evidence::Family));
+		self::assertStringContainsString('stm-mh', $this->view->statusMark(Evidence::ForeignTree));
+		self::assertSame('', $this->view->statusMark(Evidence::Unknown));
 	}
 
 	public function testPlural(): void

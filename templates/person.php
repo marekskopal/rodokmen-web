@@ -15,11 +15,12 @@
 /** @var list<Rodokmen\Site\Data\Model\PersonDocument> $documents */
 use Rodokmen\Site\Data\Model\Person;
 use Rodokmen\Site\Data\Model\Side;
+use Rodokmen\Site\Data\Year;
 
 $spouse = $repo->person($person->spouse);
-$facts = $v->timeline($person->facts);
+$facts = $v->timeline->of($person->facts);
 $sideFolks = array_merge($siblings, $relatives);
-$yearOf = static fn (string $y): int => preg_match('/\d{4}/', $y, $m) === 1 ? (int) $m[0] : 9999;
+$yearOf = static fn (string $y): int => Year::first($y) ?? 9999;
 $siblingsByYear = $siblings;
 usort($siblingsByYear, static fn (Side $a, Side $b): int => $yearOf($a->birthYear) <=> $yearOf($b->birthYear));
 $sibling = static fn (Side $s): string => '<span class="sib" title="' . $v->e($s->text) . '">' . $v->e($s->name)

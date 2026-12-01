@@ -6,6 +6,7 @@ namespace Rodokmen\Site\Share;
 
 use Rodokmen\Site\Data\Model\Person;
 use Rodokmen\Site\Data\Repository;
+use Rodokmen\Site\Data\Year;
 
 /**
  * Guesses whether a person may still be living; the exported data have no such flag. A person may be living when no
@@ -53,7 +54,8 @@ final readonly class LivingGuard
 	/** A death in the lifespan ("1850 – 1910", "† 1910"; not a range of birth years "1850/1851") or among the facts ("† 3. 5. 1910 Praha"). */
 	private static function hasDied(Person $person): bool
 	{
-		if (str_contains($person->y, '†') || preg_match('/(?:–|\s-\s)\D*\d{4}/u', $person->y) === 1) {
+		$span = preg_split('/–|\s-\s/u', $person->y, 2);
+		if (str_contains($person->y, '†') || ($span !== false && isset($span[1]) && Year::first($span[1]) !== null)) {
 			return true;
 		}
 
