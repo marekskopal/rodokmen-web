@@ -522,6 +522,19 @@ final class KernelTest extends TestCase
 		self::assertStringNotContainsString('cdnjs', $html);
 	}
 
+	public function testMapHasTheTimeSlider(): void
+	{
+		$html = (string) $this->get('/mapa', loggedIn: true)->getBody();
+
+		self::assertStringContainsString('data-map-time', $html);
+		// Josef born 1960 (the earliest year) … Antonín 2024: from 1900 to 2020.
+		self::assertStringContainsString('data-map-year min="1900" max="2020"', $html);
+		self::assertStringContainsString('data-ev="1960 1990 2015 2024"', $html, 'the years of the events in Praha');
+		self::assertStringContainsString('data-ev="1990 2015"', $html, 'Jan in Praha');
+		self::assertStringContainsString('data-migrations=\'[]\'', $html);
+		self::assertStringNotContainsString('data-map-migrations', $html, 'no move to show');
+	}
+
 	public function testHealthCheckNeedsNoLogin(): void
 	{
 		$response = $this->get('/health');

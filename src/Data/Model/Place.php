@@ -32,4 +32,34 @@ final readonly class Place
 			$r->bool('hypothesis', false),
 		);
 	}
+
+	/**
+	 * Whether the text names the place as a whole word ("Lomnice" in "* 1746 Lomnice", never in "Lomnicemi"), and not
+	 * only as a part of the longer name of one of the other places ("Lhota" in "* 1746 Dolní Lhota").
+	 *
+	 * @param list<Place> $others
+	 */
+	public function isNamedIn(string $text, array $others = []): bool
+	{
+		if (!self::containsWord($text, $this->name)) {
+			return false;
+		}
+
+		foreach ($others as $other) {
+			if (
+				mb_strlen($other->name) > mb_strlen($this->name)
+				&& self::containsWord($other->name, $this->name)
+				&& self::containsWord($text, $other->name)
+			) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	private static function containsWord(string $text, string $word): bool
+	{
+		return preg_match('/(?<![\p{L}\p{N}])' . preg_quote($word, '/') . '(?![\p{L}\p{N}])/u', $text) === 1;
+	}
 }

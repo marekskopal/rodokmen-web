@@ -14,6 +14,8 @@ use Rodokmen\Site\Data\Model\Record;
 use Rodokmen\Site\Data\Model\Story;
 use Rodokmen\Site\Data\Repository;
 use Rodokmen\Site\Data\Stories;
+use Rodokmen\Site\View\MapData;
+use Rodokmen\Site\View\MapMigrations;
 use Rodokmen\Site\View\View;
 use const ENT_HTML5;
 use const ENT_QUOTES;
@@ -30,49 +32,27 @@ final readonly class SourcesController
 		'denik' => ['denik', 'Deník hledání'],
 	];
 
-	public function __construct(private Repository $repository, private Stories $stories, private View $view)
+	public function __construct(
+		private Repository $repository,
+		private Stories $stories,
+		private View $view,
+		private MapData $mapData,
+		private MapMigrations $mapMigrations,
+	)
 	{
 	}
 
 	#[RouteGet('/mapa')]
 	public function map(): ResponseInterface
 	{
-		$places = [];
-		foreach ($this->repository->places() as $place) {
-			$groups = [];
-			foreach ($place->lines as $group) {
-				$k = $group->k !== 0 ? $group->k : null;
-				$groups[] = [
-					'color' => $this->repository->lineColor($k),
-					'line' => $this->repository->lineByNumber($k)->name ?? 'Nejbližší rodina',
-					'people' => array_values(array_filter(array_map(function (string $slug): ?array {
-						$person = $this->repository->person($slug);
-
-						return $person === null
-							? null
-							: [
-								'name' => $person->name,
-								'y' => $person->y,
-								'url' => $this->view->personUrl(
-									$slug,
-								)];
-					}, $group->people))),
-				];
-			}
-			$places[] = [
-				'name' => $place->name,
-				'lat' => $place->lat,
-				'lon' => $place->lon,
-				'years' => $place->years,
-				'hypothesis' => $place->hypothesis,
-				'groups' => $groups,
-			];
-		}
+		$places = $this->mapData->places();
 
 		return $this->view->page('map', [
 			'title' => 'Mapa',
 			'nav' => 'map',
 			'places' => $places,
+			'migrations' => $this->mapMigrations->all(),
+			'range' => $this->mapData->range($places),
 			'lines' => $this->repository->lines(),
 		]);
 	}

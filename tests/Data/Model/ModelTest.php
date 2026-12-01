@@ -198,6 +198,20 @@ final class ModelTest extends TestCase
 		self::assertSame(1.0, $noYears->lat);
 	}
 
+	public function testPlaceIsNamedAsAWholeWordAndNotInsideALongerPlace(): void
+	{
+		$place = static fn (string $name): Place => new Place($name, 1.0, 2.0, [], [], false);
+		$lhota = $place('Lhota');
+		$dolniLhota = $place('Dolní Lhota');
+
+		self::assertTrue($lhota->isNamedIn('* 1746 Lhota'));
+		self::assertFalse($lhota->isNamedIn('* 1746 Lhotami'));
+		self::assertTrue($lhota->isNamedIn('* 1746 Dolní Lhota'), 'without the other places');
+		self::assertFalse($lhota->isNamedIn('* 1746 Dolní Lhota', [$lhota, $dolniLhota]));
+		self::assertTrue($dolniLhota->isNamedIn('* 1746 Dolní Lhota', [$lhota, $dolniLhota]));
+		self::assertTrue($lhota->isNamedIn('† 1801 Lhota', [$lhota, $dolniLhota]));
+	}
+
 	public function testIssueSolved(): void
 	{
 		self::assertFalse(new Issue('a', 'Nevíme.')->isSolved());
