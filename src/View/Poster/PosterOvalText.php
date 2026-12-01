@@ -51,16 +51,17 @@ final readonly class PosterOvalText
 		float $maxFont,
 		float $insideWidth,
 		float $insideHeight,
+		bool $blanks = false,
 	): BoxText
 	{
 		// The half-axes of the ellipse the text keeps within.
 		[$rx, $ry] = [$width * $insideWidth / 2, $height * $insideHeight / 2];
 		$extents = array_map(
-			fn (array $layout): array => $this->extents($people, new BoxText(1.0, $layout[0], false, $layout[1]), $style),
+			fn (array $layout): array => $this->extents($people, new BoxText(1.0, $layout[0], false, $layout[1], $blanks), $style),
 			self::Layouts,
 		);
-		$across = $this->best($extents, $rx, $ry, false, $maxFont);
-		$along = $this->best($extents, $ry, $rx, true, $maxFont);
+		$across = $this->best($extents, $rx, $ry, false, $maxFont, $blanks);
+		$along = $this->best($extents, $ry, $rx, true, $maxFont, $blanks);
 
 		return $along->size > $across->size * PosterBoxText::AlongBonus ? $along : $across;
 	}
@@ -95,9 +96,9 @@ final readonly class PosterOvalText
 	 *
 	 * @param list<list<array{float, float}>> $extents everybody's lines in each of the Layouts, from extents()
 	 */
-	private function best(array $extents, float $along, float $across, bool $turned, float $maxFont): BoxText
+	private function best(array $extents, float $along, float $across, bool $turned, float $maxFont, bool $blanks): BoxText
 	{
-		$best = new BoxText(0.0, false, $turned);
+		$best = new BoxText(0.0, false, $turned, blanks: $blanks);
 		foreach (self::Layouts as $i => [$twoLines, $split]) {
 			// The farthest corner of anybody's lines, in shares of the rim (squared).
 			$farthest = 0.0;
@@ -106,7 +107,7 @@ final readonly class PosterOvalText
 			}
 			$size = min($maxFont, 1 / sqrt(max(1e-9, $farthest)));
 			if ($size > $best->size * self::MoreLines) {
-				$best = new BoxText($size, $twoLines, $turned, $split);
+				$best = new BoxText($size, $twoLines, $turned, $split, $blanks);
 			}
 		}
 
@@ -126,7 +127,7 @@ final readonly class PosterOvalText
 		foreach ($people as $person) {
 			$split = $this->lines($person, $text);
 			$lines = $split === null
-				? $this->box->extents($person, $text->twoLines)
+				? $this->box->extents($person, $text->twoLines, $text->blanks)
 				: array_map(static fn (array $line): array => [$line[0], $line[2], $line[4]], $split);
 			// Uncertain and unknown ancestors are written in italics (PosterPeople::textClass()).
 			$italic = $this->people->textClass($person) !== '';
@@ -155,7 +156,7 @@ final readonly class PosterOvalText
 			return null;
 		}
 
-		$small = trim($this->years->format($person->y) . ' ' . $notes);
+		$small = trim($this->years->format($person->y, $text->blanks) . ' ' . $notes);
 		$parts = [[$m[1], true, 1.0], [$m[2], true, 1.0]];
 		if ($small !== '') {
 			$parts[] = [$small, false, PosterBoxText::YearsSize];

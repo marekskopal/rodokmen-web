@@ -170,3 +170,17 @@ test('Chromium saves the poster as one PDF page of the chosen paper', async ({ p
 	await page.goto(page.url() + '?format=a4&orientace=na-vysku');
 	expect(pageSizes(await page.pdf({ preferCSSPageSize: true }))).toEqual([[595, 842]]);
 });
+
+test('unknown years can be left as room to write in by hand', async ({ page }) => {
+	await openPoster(page);
+	const sheet = page.locator('.poster-sheet svg');
+	await expect(sheet).toContainText('–?');
+
+	await page.getByRole('checkbox', { name: 'Neznámé roky jako místo k dopsání' }).check();
+
+	await expect(page).toHaveURL(/dopsat=1/);
+	await expect(sheet).not.toContainText('–?');
+	// Not toContainText(): it trims the figure spaces away as white space, and any dash would do.
+	expect(await sheet.textContent()).toContain('–\u2007\u2007\u2007\u2007');
+	await expect(page.getByRole('link', { name: 'Stáhnout SVG' })).toHaveAttribute('href', /dopsat=1/);
+});
