@@ -564,6 +564,28 @@ a.pcard:hover { transform: translateY(-1px); border-color: var(--c); box-shadow:
 .poster-summary { flex: 1 1 260px; margin: 0; font-size: .92rem; }
 .poster-hint { margin: -8px 0 16px; font-size: .88rem; }
 .poster-warn { color: var(--accent); }
+/* The PDF button opens a menu of its choices under it (right-aligned; full width on a phone) */
+.poster-pdf { position: relative; }
+/* The PDF's own form holds only hidden fields; it must not make a page of its own when printing. */
+.poster-pdf-form { display: none; }
+.poster-pdf > summary { list-style: none; }
+.poster-pdf > summary::-webkit-details-marker { display: none; }
+.poster-pdf-menu { position: absolute; z-index: 20; right: 0; top: calc(100% + 8px); width: min(22rem, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 14px; padding: 16px; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow); }
+.poster-pdf-group { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.poster-pdf-group legend { padding: 0; margin-bottom: 8px; }
+.poster-pdf-group input[type="radio"] { accent-color: var(--accent); margin: 0; }
+.poster-pdf-group .filter-check:has(input:disabled) { opacity: .5; cursor: not-allowed; }
+.poster-pdf-note, .poster-pdf-size { margin: 0; font-size: .85rem; }
+.poster-pdf-size { color: var(--ink-2); }
+.poster-pdf-status { margin: 0; font-size: .85rem; color: var(--accent); }
+.poster-pdf-status:empty { display: none; }
+.poster-pdf-menu .btn { justify-content: center; }
+.poster-pdf-menu .btn:disabled { opacity: .7; cursor: progress; }
+@media (max-width: 560px) {
+    .poster-pdf { position: static; }
+    .poster-actions { position: relative; }
+    .poster-pdf-menu { left: 0; right: 0; width: auto; }
+}
 [data-live-busy] { transition: opacity .15s; }
 [data-live-busy][aria-busy="true"] { opacity: .5; }
 .poster-preview { padding: 24px; background: var(--paper-2); border: 1px solid var(--rule); border-radius: var(--radius); }

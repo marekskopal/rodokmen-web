@@ -20,6 +20,21 @@ RUN pnpm build
 
 FROM mlocati/php-extension-installer:2.13.2 AS php-extension-installer
 
+# What the poster's PDF for a print shop needs besides the programs: EB Garamond as TrueType (rsvg-convert reads
+# fonts through fontconfig and cannot use the woff2 files of the website) and the CMYK profile ISO Coated v2 (ECI)
+# for FOGRA39 – offset printing on coated paper – from the European Color Initiative, checked by its SHA-256.
+FROM php:8.5.12-apache AS print
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends woff2 unzip \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=assets /app/public/assets/vendor/@fontsource/eb-garamond /tmp/eb-garamond
+RUN mkdir -p /out/fonts /out/icc \
+    && for font in /tmp/eb-garamond/*.woff2; do woff2_decompress "$font"; done \
+    && mv /tmp/eb-garamond/*.ttf /tmp/eb-garamond/LICENSE /out/fonts/
+ADD --checksum=sha256:e4537702b825ef14c3eb930f68df0a73550220b832bdda4bd812dcf3fe966306 \
+    https://www.eci.org/lib/exe/eci_offset_2009.zip /tmp/eci_offset_2009.zip
+RUN unzip -j /tmp/eci_offset_2009.zip ECI_Offset_2009/ISOcoated_v2_eci.icc -d /out/icc
+
 FROM php:8.5.12-apache
 
 # GD with JPEG and WebP for the WebP thumbnails (src/Image). install-php-extensions installs the libraries it needs
@@ -27,6 +42,16 @@ FROM php:8.5.12-apache
 COPY --from=php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
 RUN install-php-extensions gd \
     && php -r 'exit(imagetypes() & IMG_WEBP && imagetypes() & IMG_JPG ? 0 : 1);'
+
+# The poster's PDF (src/View/Poster/Pdf): rsvg-convert draws it, Ghostscript turns it into CMYK (PDF/X-4).
+# Ghostscript brings the URW fonts, among them P052 for the Palatino of the simple style.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends librsvg2-bin ghostscript fontconfig \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=print /out/fonts /usr/local/share/fonts/eb-garamond
+COPY --from=print /out/icc /usr/local/share/color/icc
+RUN fc-cache -f && fc-list | grep -q 'EB Garamond'
+ENV SITE_PDF_ICC=/usr/local/share/color/icc/ISOcoated_v2_eci.icc
 
 # OPcache is part of PHP since 8.5 (no docker-php-ext-install needed).
 RUN a2enmod rewrite headers \

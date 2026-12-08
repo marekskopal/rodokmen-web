@@ -10,6 +10,20 @@ number changes only when old clients or servers could not read it – see *Bundl
 
 ## [Unreleased]
 
+### Website
+
+- **Poster: PDF for a print shop.** The poster's "Tisk / PDF" button is now two: **Tisk** prints from the browser as
+  before, and **PDF** opens a menu for a PDF made on the server – what print shops ask for: 1:1 to the paper, vector
+  (sharp at any resolution, so also at 300 DPI) with the fonts inside.
+  - **Barvy:** CMYK for a print shop (the default) – ISO Coated v2 (ECI) for FOGRA39, offset on coated paper, as
+    PDF/X-4 with the output intent; black and grey stay on the black plate alone, so that small letters stay sharp
+    – or RGB for the screen and home printers.
+  - **Spadávka 3 mm** draws the paper 3 mm past the edges, and **Ořezové značky** adds crop marks around the sheet;
+    the menu shows the size of the page. The choices are remembered in the browser.
+  - The Docker image brings `rsvg-convert`, Ghostscript, EB Garamond as TrueType and the profile (downloaded from
+    eci.org at build time and checked by its SHA-256). Elsewhere, see *Apache without Docker* in the README; what is
+    missing the menu leaves out (`SITE_PDF_RSVG`, `SITE_PDF_GHOSTSCRIPT`, `SITE_PDF_ICC`).
+
 ## [1.6.0] - 2026-12-01
 
 News of every upload, a map that moves through time, posters with room for the missing years, and a faster search.

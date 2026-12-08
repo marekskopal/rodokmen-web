@@ -43,6 +43,12 @@ final readonly class Config
 		public string $shareDir = '',
 		/** Folder of the news history (SITE_NEWS_DIR): what each data upload added; outside the data folder too. */
 		public string $newsDir = '',
+		/** rsvg-convert, which draws the poster's PDF (SITE_PDF_RSVG); empty = looked up in the PATH. */
+		public string $pdfRsvg = '',
+		/** Ghostscript, which turns it into CMYK and adds the bleed (SITE_PDF_GHOSTSCRIPT); empty = "gs" in the PATH. */
+		public string $pdfGhostscript = '',
+		/** CMYK ICC profile of the print PDF (SITE_PDF_ICC), e.g. ISO Coated v2 (FOGRA39); empty = no CMYK. */
+		public string $pdfIcc = '',
 	) {
 	}
 
@@ -79,6 +85,9 @@ final readonly class Config
 			logStderr: $get('SITE_LOG_STDERR', '1') !== '0',
 			shareDir: rtrim($get('SITE_SHARE_DIR', $rootDir . '/var/shares'), '/'),
 			newsDir: rtrim($get('SITE_NEWS_DIR', $rootDir . '/var/news'), '/'),
+			pdfRsvg: $get('SITE_PDF_RSVG'),
+			pdfGhostscript: $get('SITE_PDF_GHOSTSCRIPT'),
+			pdfIcc: $get('SITE_PDF_ICC'),
 		);
 	}
 

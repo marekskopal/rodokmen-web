@@ -234,6 +234,9 @@ final class Fixture
 		string $syncToken = '',
 		string $searchHint = '',
 		?string $rootDir = null,
+		string $pdfRsvg = '',
+		string $pdfGhostscript = '',
+		string $pdfIcc = '',
 	): Config
 	{
 		$dataDir ??= self::dataDir();
@@ -253,6 +256,9 @@ final class Fixture
 			// Next to the data folder, never in it: an upload replaces that folder.
 			shareDir: $dataDir . '-shares',
 			newsDir: $dataDir . '-news',
+			pdfRsvg: $pdfRsvg,
+			pdfGhostscript: $pdfGhostscript,
+			pdfIcc: $pdfIcc,
 		);
 	}
 

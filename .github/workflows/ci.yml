@@ -74,8 +74,15 @@ jobs:
               if: always()
               run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
 
+            # The poster's PDF: the tests that run the real programs must not be skipped here.
+            - name: Install rsvg-convert and Ghostscript
+              if: always()
+              run: sudo apt-get update && sudo apt-get install -y --no-install-recommends librsvg2-bin ghostscript
+
             - name: Run PHPUnit
               if: always()
+              env:
+                  RODOKMEN_PDF_TESTS: '1'
               run: vendor/bin/phpunit
 
     assets:
@@ -151,6 +158,10 @@ jobs:
 
             - name: Install Chromium
               run: pnpm exec playwright install --with-deps chromium
+
+            # The poster's PDF menu downloads a PDF made by rsvg-convert and Ghostscript.
+            - name: Install rsvg-convert and Ghostscript
+              run: sudo apt-get update && sudo apt-get install -y --no-install-recommends librsvg2-bin ghostscript
 
             - name: Run the end-to-end tests
               run: pnpm test:e2e

@@ -86,6 +86,7 @@
                         el.innerHTML = fresh.innerHTML;
                     });
                     history.replaceState(history.state, '', url);
+                    document.dispatchEvent(new CustomEvent('rk:live'));
                 })
                 .catch((error) => { if (error.name !== 'AbortError') location.assign(url); })
                 .finally(() => {
@@ -114,6 +115,101 @@
     window.addEventListener('afterprint', () => {
         $$('details[data-print-opened]').forEach((d) => { d.open = false; delete d.dataset.printOpened; });
     });
+
+    // PDF of the poster for a print shop, made on the server in a few seconds: the menu remembers the choices,
+    // shows the size of the page and downloads the file in place. Without JavaScript its form simply submits.
+    const pdfMenu = $('[data-pdf-menu]');
+    const pdfForm = $('[data-pdf-form]');
+    if (pdfMenu && pdfForm) {
+        const storageKey = 'rk-poster-pdf';
+        const fields = $$('input[form="poster-pdf"]', pdfMenu);
+        const checked = (name) => fields.some((f) => f.name === name && f.checked);
+        try {
+            const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+            if (saved && typeof saved === 'object') {
+                fields.forEach((f) => {
+                    if (f.disabled || !(f.name in saved)) return;
+                    // A radio only switches its group to the saved one; a saved choice the server no longer
+                    // offers (disabled) leaves the default checked instead of none.
+                    if (f.type === 'radio') {
+                        if (saved[f.name] === f.value) f.checked = true;
+                    } else {
+                        f.checked = saved[f.name] === true;
+                    }
+                });
+            }
+        } catch (e) { /* storage blocked or broken */ }
+
+        const size = $('[data-pdf-size]', pdfMenu);
+        const showSize = () => {
+            const { width, height, bleed, slug } = pdfForm.dataset;
+            const w = Number(width);
+            const h = Number(height);
+            const outset = checked('znacky') ? Number(slug) : checked('spadavka') ? Number(bleed) : 0;
+            size.textContent = `Plakát ${w} × ${h} mm (1:1)` + (outset ? `, stránka ${w + 2 * outset} × ${h + 2 * outset} mm` : '');
+        };
+        showSize();
+        document.addEventListener('rk:live', showSize);
+
+        pdfMenu.addEventListener('change', () => {
+            const choice = {};
+            fields.forEach((f) => {
+                if (f.type === 'radio') { if (f.checked) choice[f.name] = f.value; } else choice[f.name] = f.checked;
+            });
+            try { localStorage.setItem(storageKey, JSON.stringify(choice)); } catch (e) { /* storage blocked */ }
+            showSize();
+        });
+        document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && pdfMenu.open) { pdfMenu.open = false; $('summary', pdfMenu).focus(); } });
+        // A click elsewhere closes it (not the download link's own click, which the script makes).
+        document.addEventListener('click', (event) => { if (event.isTrusted && pdfMenu.open && !pdfMenu.contains(event.target)) pdfMenu.open = false; });
+
+        const submit = $('[data-pdf-submit]', pdfMenu);
+        const status = $('[data-pdf-status]', pdfMenu);
+        const fileName = (response) => {
+            const match = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') || '');
+            return match ? match[1] : 'plakat.pdf';
+        };
+        let downloading = false;
+        pdfForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            if (downloading) return;
+            downloading = true;
+            const label = submit.textContent;
+            submit.disabled = true;
+            submit.textContent = 'Připravuji PDF…';
+            status.textContent = '';
+            // A choice of the poster that is still loading counts: its fields come with it.
+            Promise.resolve(pending)
+                .then(() => fetch(pdfForm.action + '?' + new URLSearchParams(new FormData(pdfForm)).toString(), { credentials: 'same-origin' }))
+                .then((response) => {
+                    // A login that ran out leads to the login page, which brings the visitor back.
+                    if (response.redirected) {
+                        location.assign(response.url);
+                        return undefined;
+                    }
+                    if (!response.ok || !(response.headers.get('Content-Type') || '').startsWith('application/pdf')) {
+                        // The server's own message is plain text; an error page (HTML) gets the general one.
+                        const plain = (response.headers.get('Content-Type') || '').startsWith('text/plain');
+                        return response.text().then((text) => { throw new Error(response.ok || !plain ? '' : text); });
+                    }
+                    return response.blob().then((blob) => {
+                        const link = document.createElement('a');
+                        link.href = URL.createObjectURL(blob);
+                        link.download = fileName(response);
+                        document.body.appendChild(link);
+                        link.click();
+                        link.remove();
+                        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+                    });
+                })
+                .catch((error) => { status.textContent = error.message || 'PDF se nepodařilo vytvořit.'; })
+                .finally(() => {
+                    downloading = false;
+                    submit.disabled = false;
+                    submit.textContent = label;
+                });
+        });
+    }
 
     // Filters (generations table, records grid)
     const filterRoot = $('[data-filter-root]');

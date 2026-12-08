@@ -42,15 +42,22 @@ final readonly class PosterDecor
 	/**
 	 * The paper: a plain colour, or parchment that darkens towards the edges and more in the corners, with a few
 	 * large faint stains and spots of foxing. As many of them on every format, only their size follows the paper.
+	 *
+	 * @param float $bleed how far (mm) the paper reaches past the edges of the sheet, for a print shop (PosterTrim)
 	 */
-	public function paper(PosterStyle $style, int $width, int $height, PosterRandom $random): string
+	public function paper(PosterStyle $style, int $width, int $height, PosterRandom $random, float $bleed = 0.0): string
 	{
 		if (!$style->isOrnate()) {
-			return sprintf('<rect width="%d" height="%d" fill="%s"/>', $width, $height, $style->paper());
+			return $this->sheet($width, $height, $bleed, $style->paper());
 		}
 
 		$short = min($width, $height);
-		$out = '<defs><radialGradient id="pst-paper" cx="50%" cy="45%" r="75%">'
+		// Tied to the sheet, not to the rectangle of the paper: the bleed must not move the darkening of the edges.
+		$out = '<defs>' . sprintf(
+			'<radialGradient id="pst-paper" gradientUnits="userSpaceOnUse" cx=".5" cy=".45" r=".75" gradientTransform="scale(%d %d)">',
+			$width,
+			$height,
+		)
 			. '<stop offset="0" stop-color="#f9f0d9"/><stop offset=".6" stop-color="' . $style->paper() . '"/>'
 			. '<stop offset="1" stop-color="' . self::Edge . '"/></radialGradient>'
 			. sprintf(
@@ -70,7 +77,7 @@ final readonly class PosterDecor
 				self::StainOpacity * .7,
 			);
 		}
-		$out .= '</defs>' . sprintf('<rect width="%d" height="%d" fill="url(#pst-paper)"/>', $width, $height);
+		$out .= '</defs>' . $this->sheet($width, $height, $bleed, 'url(#pst-paper)');
 
 		$corners = $random->fork('corners');
 		foreach ([[0, 0], [$width, 0], [0, $height], [$width, $height]] as [$x, $y]) {
@@ -231,5 +238,21 @@ final readonly class PosterDecor
 				$top + $ry * 1.1,
 				$stroke,
 			);
+	}
+
+	/** The rectangle of the paper, past the edges of the sheet by the bleed (PosterTrim). */
+	private function sheet(int $width, int $height, float $bleed, string $fill): string
+	{
+		if ($bleed <= 0.0) {
+			return sprintf('<rect width="%d" height="%d" fill="%s"/>', $width, $height, $fill);
+		}
+
+		return sprintf(
+			'<rect x="%2$s" y="%2$s" width="%3$s" height="%4$s" fill="%1$s"/>',
+			$fill,
+			-$bleed,
+			$width + 2 * $bleed,
+			$height + 2 * $bleed,
+		);
 	}
 }
