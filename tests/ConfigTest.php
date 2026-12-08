@@ -21,7 +21,7 @@ final class ConfigTest extends TestCase
 	protected function setUp(): void
 	{
 		$this->dir = Fixture::dataDir();
-		foreach (['SITE_DATA_DIR', 'SITE_CACHE_DIR', 'SITE_SHARE_DIR', 'SITE_NEWS_DIR', 'SITE_DEFAULT_PERSON', 'SITE_TRUST_PROXY', 'SITE_TRUSTED_PROXIES', 'SITE_LOGIN_DAYS', 'SITE_FORCE_HTTPS', 'SITE_TEST_ONLY'] as $name) {
+		foreach (['SITE_DATA_DIR', 'SITE_CACHE_DIR', 'SITE_SHARE_DIR', 'SITE_NEWS_DIR', 'SITE_DEFAULT_PERSON', 'SITE_TRUST_PROXY', 'SITE_TRUSTED_PROXIES', 'SITE_LOGIN_DAYS', 'SITE_FORCE_HTTPS', 'SITE_TEST_ONLY', 'SITE_PDF_RSVG', 'SITE_PDF_GHOSTSCRIPT', 'SITE_PDF_ICC'] as $name) {
 			$this->saved[$name] = getenv($name);
 			putenv($name);
 		}
@@ -47,6 +47,9 @@ final class ConfigTest extends TestCase
 		self::assertSame([], $config->trustedProxies);
 		self::assertSame(30, $config->loginDays);
 		self::assertTrue($config->forceHttps);
+		self::assertSame('', $config->pdfRsvg, 'looked up in the PATH');
+		self::assertSame('', $config->pdfGhostscript);
+		self::assertSame('', $config->pdfIcc, 'no CMYK without a profile');
 	}
 
 	public function testEnvironmentVariables(): void
@@ -58,6 +61,9 @@ final class ConfigTest extends TestCase
 		putenv('SITE_TRUST_PROXY=1');
 		putenv('SITE_LOGIN_DAYS=0');
 		putenv('SITE_FORCE_HTTPS=0');
+		putenv('SITE_PDF_RSVG=/opt/rsvg/rsvg-convert');
+		putenv('SITE_PDF_GHOSTSCRIPT=/opt/gs/gs');
+		putenv('SITE_PDF_ICC=/usr/local/share/color/icc/ISOcoated_v2_eci.icc');
 
 		$config = Config::fromEnvironment($this->dir);
 
@@ -68,6 +74,9 @@ final class ConfigTest extends TestCase
 		self::assertSame(Config::PrivateNetworks, $config->trustedProxies, 'SITE_TRUST_PROXY=1 means the private networks');
 		self::assertSame(1, $config->loginDays);
 		self::assertFalse($config->forceHttps);
+		self::assertSame('/opt/rsvg/rsvg-convert', $config->pdfRsvg);
+		self::assertSame('/opt/gs/gs', $config->pdfGhostscript);
+		self::assertSame('/usr/local/share/color/icc/ISOcoated_v2_eci.icc', $config->pdfIcc);
 	}
 
 	public function testDotEnvFillsOnlyMissingVariables(): void

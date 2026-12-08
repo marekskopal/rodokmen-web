@@ -9,7 +9,10 @@
 /** @var int $readable */
 /** @var bool $auto */
 /** @var Rodokmen\Site\View\Poster\PosterSheet $sheet */
+/** @var Rodokmen\Site\View\Poster\Pdf\PdfTools $pdfTools */
+/** @var list<Rodokmen\Site\View\Poster\Pdf\PdfColor> $pdfColors */
 use Rodokmen\Site\View\Poster\Orientation;
+use Rodokmen\Site\View\Poster\Pdf\PdfColor;
 use Rodokmen\Site\View\Poster\PaperFormat;
 use Rodokmen\Site\View\Poster\Poster;
 use Rodokmen\Site\View\Poster\PosterLayout;
@@ -17,8 +20,14 @@ use Rodokmen\Site\View\Poster\PosterOptions;
 use Rodokmen\Site\View\Poster\PosterParts;
 use Rodokmen\Site\View\Poster\PosterPlacement;
 use Rodokmen\Site\View\Poster\PosterStyle;
+use Rodokmen\Site\View\Poster\PosterTrim;
 
 $points = $sheet->smallestPoints();
+$posterUrl = '/predci/' . rawurlencode($person->slug) . '/plakat';
+$fileQuery = $options->query(!$auto);
+parse_str($fileQuery, $fileFields);
+// CMYK is the default for a print shop; RGB when the server cannot convert the colours.
+$defaultColor = $pdfTools->canCmyk() ? PdfColor::Cmyk : PdfColor::Rgb;
 // Where the heading or the footer goes (or nowhere), with the switches of its parts, which count only with it.
 $partSwitches = static function (string $main, string $label, array $parts) use ($v, $options): string {
     $box = static fn (string $name, string $text): string => sprintf(
@@ -124,12 +133,52 @@ $partSwitches = static function (string $main, string $label, array $parts) use 
             <?php endif ?>
         </p>
         <button type="submit" class="btn" data-live-submit>Zobrazit</button>
-        <a class="btn" data-live="svg" href="/predci/<?= $v->e(rawurlencode($person->slug)) ?>/plakat.svg?<?= $v->e($options->query(!$auto)) ?>" download>Stáhnout SVG</a>
-        <button type="button" class="btn btn-primary" data-print>Tisk / PDF</button>
+        <a class="btn" data-live="svg" href="<?= $v->e($posterUrl . '.svg?' . $fileQuery) ?>" download>Stáhnout SVG</a>
+        <button type="button" class="btn" data-print>Tisk</button>
+        <?php if ($pdfTools->canRender()): ?>
+            <details class="poster-pdf" data-pdf-menu>
+                <summary class="btn btn-primary">PDF <span aria-hidden="true">▾</span></summary>
+                <div class="poster-pdf-menu">
+                    <fieldset class="poster-pdf-group">
+                        <legend class="field-label">Barvy</legend>
+                        <?php foreach ($pdfColors as $color): ?>
+                            <?php $disabled = $color === PdfColor::Cmyk && !$pdfTools->canCmyk() ?>
+                            <label class="filter-check"><input type="radio" name="barvy" value="<?= $color->value ?>" form="poster-pdf"<?= $color === $defaultColor ? ' checked' : '' ?><?= $disabled ? ' disabled' : '' ?>> <?= $v->e($color->label()) ?></label>
+                        <?php endforeach ?>
+                        <?php if (!$pdfTools->canCmyk()): ?>
+                            <p class="muted poster-pdf-note">Server neumí převod do CMYK (chybí mu Ghostscript nebo profil barev).</p>
+                        <?php endif ?>
+                    </fieldset>
+                    <fieldset class="poster-pdf-group">
+                        <legend class="field-label">Pro tiskárnu</legend>
+                        <label class="filter-check"><input type="checkbox" name="spadavka" value="1" form="poster-pdf"<?= $pdfTools->canTrim() ? '' : ' disabled' ?>> Spadávka <?= (int) PosterTrim::Bleed ?> mm</label>
+                        <label class="filter-check"><input type="checkbox" name="znacky" value="1" form="poster-pdf"<?= $pdfTools->canTrim() ? '' : ' disabled' ?>> Ořezové značky</label>
+                    </fieldset>
+                    <p class="poster-pdf-size" data-pdf-size aria-live="polite">Plakát <?= $options->width() ?> × <?= $options->height() ?> mm (1:1)</p>
+                    <button type="submit" class="btn btn-primary" form="poster-pdf" data-pdf-submit>Stáhnout PDF</button>
+                    <p class="poster-pdf-status" role="status" data-pdf-status></p>
+                </div>
+            </details>
+        <?php endif ?>
     </div>
 </form>
 
-<p class="muted poster-hint">V dialogu tisku zvolte „Uložit jako PDF“ (nebo tiskárnu) – velikost papíru se nastaví sama a okraje nejsou potřeba. Nejspolehlivěji to funguje v Chrome, Edge a Firefoxu. SVG je pro tiskárnu nebo další úpravy; písmo historického stylu (EB Garamond) má v sobě.</p>
+<?php if ($pdfTools->canRender()): ?>
+    <?php // The PDF's own form: the poster's choices as they are shown, the menu's fields join it (form="poster-pdf"). ?>
+    <form id="poster-pdf" class="poster-pdf-form" method="get" action="<?= $v->e($posterUrl . '.pdf') ?>" data-pdf-form data-live="pdf" data-width="<?= $options->width() ?>" data-height="<?= $options->height() ?>" data-bleed="<?= (int) PosterTrim::Bleed ?>" data-slug="<?= (int) PosterTrim::Slug ?>">
+        <?php foreach ($fileFields as $name => $value): ?>
+            <input type="hidden" name="<?= $v->e((string) $name) ?>" value="<?= $v->e(is_string($value) ? $value : '') ?>">
+        <?php endforeach ?>
+    </form>
+<?php endif ?>
+
+<p class="muted poster-hint">
+    <strong>Tisk</strong> otevře dialog tisku – velikost papíru se nastaví sama a okraje nejsou potřeba (nejspolehlivěji v Chrome, Edge a Firefoxu).
+    <?php if ($pdfTools->canRender()): ?>
+        <strong>PDF</strong> je pro tiskárnu: v měřítku 1:1, vektorové (ostré v jakémkoli rozlišení, tedy i ve 300 DPI) a s písmy uvnitř<?= $pdfTools->canCmyk() ? ', v barvách CMYK pro ofsetový tisk (FOGRA39, PDF/X-4); spadávku a ořezové značky přidejte, když o ně tiskárna žádá' : '' ?>.
+    <?php endif ?>
+    SVG je pro další úpravy; písmo historického stylu (EB Garamond) má v sobě.
+</p>
 
 <div class="poster-preview" data-live="preview" data-live-busy>
     <div class="poster-sheet <?= $v->e($options->pageName()) ?>" style="--w: <?= $options->width() ?>mm; --h: <?= $options->height() ?>mm; --ratio: <?= round($options->width() / $options->height(), 4) ?>">

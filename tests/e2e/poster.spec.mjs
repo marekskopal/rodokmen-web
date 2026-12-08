@@ -184,3 +184,41 @@ test('unknown years can be left as room to write in by hand', async ({ page }) =
 	expect(await sheet.textContent()).toContain('–\u2007\u2007\u2007\u2007');
 	await expect(page.getByRole('link', { name: 'Stáhnout SVG' })).toHaveAttribute('href', /dopsat=1/);
 });
+
+test('the PDF menu remembers its choices and downloads the poster for a print shop', async ({ page }) => {
+	await openPoster(page);
+	const menu = page.locator('[data-pdf-menu]');
+	test.skip(await menu.count() === 0, 'the server has no rsvg-convert');
+	await expect(page.getByRole('button', { name: 'Tisk', exact: true })).toBeVisible();
+
+	const summary = menu.locator('summary');
+	const size = menu.locator('[data-pdf-size]');
+	await summary.click();
+	await expect(size).toHaveText('Plakát 841 × 594 mm (1:1)');
+	await menu.getByRole('radio', { name: /RGB/ }).check();
+	const marks = menu.getByRole('checkbox', { name: 'Ořezové značky' });
+	const trims = await marks.isEnabled();
+	if (trims) {
+		await marks.check();
+		await expect(size).toHaveText('Plakát 841 × 594 mm (1:1), stránka 861 × 614 mm');
+	}
+	await page.keyboard.press('Escape');
+	await expect(size).toBeHidden();
+
+	// The choices are remembered; the menu follows the poster's paper.
+	await page.reload();
+	await page.getByLabel('Papír').selectOption('a4');
+	await expect(page).toHaveURL(/format=a4/);
+	await summary.click();
+	await expect(menu.getByRole('radio', { name: /RGB/ })).toBeChecked();
+	await expect(size).toContainText('Plakát 297 × 210 mm (1:1)');
+	await expect(page.locator('#poster-pdf input[name="format"]')).toHaveValue('a4');
+
+	const download = page.waitForEvent('download');
+	await menu.getByRole('button', { name: 'Stáhnout PDF' }).click();
+	const file = await download;
+	expect(file.suggestedFilename()).toBe(trims ? 'plakat-marek-skopal-a4-rgb-znacky.pdf' : 'plakat-marek-skopal-a4-rgb.pdf');
+	const pdf = (await import('node:fs')).readFileSync(await file.path());
+	expect(pdf.subarray(0, 5).toString('latin1')).toBe('%PDF-');
+	await expect(menu.getByRole('button', { name: 'Stáhnout PDF' })).toBeEnabled();
+});

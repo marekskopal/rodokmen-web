@@ -41,7 +41,9 @@ The user interface is in Czech, like the skill.
 - **GEDCOM export** of the whole tree (GEDCOM 5.5.1) with the register entries as sources, for other genealogy
   software.
 - **Ancestor poster** for printing or a print shop: a person's ancestors as a fan, a half fan, a tree or a painted tree on one sheet from A4
-  to A0, in a simple or a historical style, saved as PDF in the browser at the right paper size or downloaded as SVG.
+  to A0, in a simple or a historical style, printed from the browser at the right paper size, downloaded as SVG, or
+  as a **PDF for a print shop** made on the server: 1:1, vector with the fonts inside, in CMYK (ISO Coated v2 /
+  FOGRA39, PDF/X-4, black text on the black plate alone) or RGB, with an optional 3 mm bleed and crop marks.
   The painted tree can add the person's descendants down to the website's default person on its trunk.
 - **Share links** for relatives without the password: a story, a person's ancestors, or both, behind one link with
   an optional expiry (`/sdileni`, or "Sdílet" on a story or in the explorer). The guest sees only the shared pages:
@@ -180,6 +182,18 @@ cp .env.example .env                    # and make var/ writable by the web serv
 
 Run the same commands again after every `git pull`. Docker builds the libraries in the image itself.
 
+The poster's **PDF for a print shop** needs programs the Docker image has: `rsvg-convert` (librsvg) for the PDF
+itself, Ghostscript ≥ 10.05 for CMYK (PDF/X-4; older versions make a CMYK PDF without the PDF/X marking), the bleed
+and the crop marks, EB Garamond installed as TrueType for the historical style (`woff2_decompress` the files in
+`public/assets/vendor/@fontsource/eb-garamond` into `/usr/local/share/fonts` and run `fc-cache -f`) and a CMYK profile in
+`SITE_PDF_ICC` – `ISOcoated_v2_eci.icc` from [ECI_Offset_2009.zip](https://www.eci.org/en/downloads) of the
+European Color Initiative. Whatever is missing, the menu leaves out (without `rsvg-convert` there is no PDF button,
+only printing from the browser).
+
+```sh
+sudo apt-get install librsvg2-bin ghostscript fontconfig   # Debian, Ubuntu
+```
+
 ### Configuration
 
 Environment variables, or `.env` in the project root:
@@ -200,6 +214,8 @@ Environment variables, or `.env` in the project root:
 | `SITE_DATA_DIR`, `SITE_CACHE_DIR` | Data and cache folders (default `var/data`, `var/cache`). The upload API keeps its releases next to the data folder. |
 | `SITE_SHARE_DIR` | Folder of the share links (default `var/shares`), kept outside the data folder that every upload replaces. |
 | `SITE_NEWS_DIR` | Folder of the news history (default `var/news`), also outside the data folder. |
+| `SITE_PDF_RSVG`, `SITE_PDF_GHOSTSCRIPT` | Paths of `rsvg-convert` and Ghostscript for the poster's PDF (default: looked up in the `PATH`). |
+| `SITE_PDF_ICC` | CMYK ICC profile of the poster's PDF; the Docker image sets ISO Coated v2 (FOGRA39). Empty = only RGB. |
 
 The site title, footer, contact and the texts come from the project's `data/web.json` and data, through the
 export. Changing the password or the secret logs everybody out. A new secret also invalidates every share link;

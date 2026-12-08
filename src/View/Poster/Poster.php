@@ -44,6 +44,7 @@ final readonly class Poster
 		private PosterTreeBand $band,
 		private PosterFooter $footer,
 		private HomePerson $homePerson,
+		private PosterCropMarks $cropMarks,
 	)
 	{
 	}
@@ -72,17 +73,27 @@ final readonly class Poster
 		return $this->sheet($root, $options->withDepth(min(1, $options->depth)), false, $backdrop);
 	}
 
-	/** @param bool $standalone for a file that leaves the website: with the font files inside */
-	public function render(Person $root, PosterOptions $options, bool $standalone = false): PosterSheet
+	/**
+	 * @param bool $standalone for a file that leaves the website: with the font files inside
+	 * @param PosterTrim $trim the bleed and the crop marks of a PDF for a print shop: the page grows around the sheet
+	 */
+	public function render(Person $root, PosterOptions $options, bool $standalone = false, PosterTrim $trim = new PosterTrim()): PosterSheet
 	{
-		return $this->sheet($root, $options, $standalone, $this->backdrop($root, $options));
+		return $this->sheet($root, $options, $standalone, $this->backdrop($root, $options, $trim->bleedSize()), $trim);
 	}
 
 	/** The poster drawn on the given paper with its border (backdrop()). */
-	private function sheet(Person $root, PosterOptions $options, bool $standalone, string $backdrop): PosterSheet
+	private function sheet(
+		Person $root,
+		PosterOptions $options,
+		bool $standalone,
+		string $backdrop,
+		PosterTrim $trim = new PosterTrim(),
+	): PosterSheet
 	{
 		$width = $options->width();
 		$height = $options->height();
+		$outset = $trim->outset();
 		$margin = $this->margin($options);
 		$area = [$margin, $width - 2 * $margin, $height - 2 * $margin];
 		$generations = $this->repository->ancestorGenerations($root->slug, $options->depth);
@@ -93,23 +104,44 @@ final readonly class Poster
 			: $this->treeSheet($root, $options, $generations, $area);
 
 		$svg = sprintf(
-			'<svg xmlns="http://www.w3.org/2000/svg" class="poster-svg" viewBox="0 0 %d %d" width="%dmm" height="%dmm"'
-			. ' font-family="%s" role="img" aria-label="%s">',
-			$width,
-			$height,
-			$width,
-			$height,
+			'<svg xmlns="http://www.w3.org/2000/svg" class="poster-svg" viewBox="%1$s %1$s %2$s %3$s" width="%2$smm" height="%3$smm"'
+			. ' font-family="%4$s" role="img" aria-label="%5$s">',
+			self::mm(-$outset),
+			self::mm($width + 2 * $outset),
+			self::mm($height + 2 * $outset),
 			$this->view->e($options->style->font()),
 			$this->view->e('Předci osoby ' . $root->name),
 		)
 			. '<style>' . ($options->style->usesWebFont() ? $this->fonts->css($standalone) : '') . $this->css($options->style) . '</style>'
 			. '<defs>' . implode('', $defs) . '</defs>'
-			. $backdrop
-			. $chart . $title . $footer
+			. $this->clipped($backdrop . $chart . $title . $footer, $width, $height, $trim)
+			. ($trim->marks ? $this->cropMarks->draw($width, $height) : '')
 			. '</svg>';
 
 		// Only the names count: the title follows its length and the legend its corner, not the generations.
 		return new PosterSheet($svg, $options->depth, $this->smallestFont($chart));
+	}
+
+	/**
+	 * The drawing cut at the edge of the bleed when the page reaches further (the room for the crop marks): the
+	 * yellowed corners and the stains of the parchment would run into it, which stays white. The browser's view of
+	 * the sheet cuts it at the page anyway.
+	 */
+	private function clipped(string $drawing, int $width, int $height, PosterTrim $trim): string
+	{
+		if ($trim->outset() <= $trim->bleedSize()) {
+			return $drawing;
+		}
+
+		$bleed = $trim->bleedSize();
+
+		return sprintf(
+			'<clipPath id="pst-trim"><rect x="%1$s" y="%1$s" width="%2$s" height="%3$s"/></clipPath><g clip-path="url(#pst-trim)">%4$s</g>',
+			self::mm(-$bleed),
+			self::mm($width + 2 * $bleed),
+			self::mm($height + 2 * $bleed),
+			$drawing,
+		);
 	}
 
 	private function margin(PosterOptions $options): float
@@ -155,10 +187,14 @@ final readonly class Poster
 		return $index === false ? [] : array_slice($choices, 0, $index + 1);
 	}
 
-	/** The paper and the border in its margin: the same for every depth. */
-	private function backdrop(Person $root, PosterOptions $options): string
+	/**
+	 * The paper and the border in its margin: the same for every depth.
+	 *
+	 * @param float $bleed how far the paper reaches past the edges (PosterTrim)
+	 */
+	private function backdrop(Person $root, PosterOptions $options, float $bleed = 0.0): string
 	{
-		return $this->decor->paper($options->style, $options->width(), $options->height(), new PosterRandom('paper|' . $root->slug))
+		return $this->decor->paper($options->style, $options->width(), $options->height(), new PosterRandom('paper|' . $root->slug), $bleed)
 			. $this->border->draw(
 				$options->style,
 				$options->width(),
@@ -374,6 +410,12 @@ final readonly class Poster
 				? '.pst-rubric{fill:' . PosterPigments::Vermilion . '}'
 					. '.pst-initial{fill:' . PosterPigments::Gold . ';stroke:' . PosterPigments::GoldShade . ';font-weight:700}'
 				: '');
+	}
+
+	/** A length in millimetres without needless decimals (and without "-0"). */
+	private static function mm(float $value): string
+	{
+		return rtrim(rtrim(sprintf('%.3F', $value + 0.0), '0'), '.');
 	}
 
 	/** Smallest font size (mm) written into the SVG – tells the visitor whether the poster is still readable. */

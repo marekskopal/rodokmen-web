@@ -32,6 +32,7 @@ use Rodokmen\Site\View\Poster\Poster;
 use Rodokmen\Site\View\Poster\PosterBorder;
 use Rodokmen\Site\View\Poster\PosterBoxText;
 use Rodokmen\Site\View\Poster\PosterBrush;
+use Rodokmen\Site\View\Poster\PosterCropMarks;
 use Rodokmen\Site\View\Poster\PosterDecor;
 use Rodokmen\Site\View\Poster\PosterFan;
 use Rodokmen\Site\View\Poster\PosterFonts;
@@ -49,6 +50,7 @@ use Rodokmen\Site\View\Poster\PosterTextWidth;
 use Rodokmen\Site\View\Poster\PosterTitle;
 use Rodokmen\Site\View\Poster\PosterTree;
 use Rodokmen\Site\View\Poster\PosterTreeBand;
+use Rodokmen\Site\View\Poster\PosterTrim;
 use Rodokmen\Site\View\View;
 use const PREG_SET_ORDER;
 
@@ -96,6 +98,44 @@ final class PosterTest extends TestCase
 		self::assertStringContainsString('Předci osoby Antonín Novák · 2 generace', $svg);
 		self::assertStringContainsString('>rod Novákovi</text>', $svg, 'legend of the drawn lines');
 		self::assertStringContainsString('fill="#336699"', $svg);
+	}
+
+	public function testTrimGrowsThePageAroundTheSameSheet(): void
+	{
+		$options = $this->options(PosterLayout::Fan);
+		$plain = $this->poster->render($this->root(), $options)->svg;
+		$bleed = $this->poster->render($this->root(), $options, trim: new PosterTrim(bleed: true))->svg;
+		$marks = $this->poster->render($this->root(), $options, trim: new PosterTrim(bleed: true, marks: true))->svg;
+
+		self::assertStringContainsString('viewBox="-3 -3 847 600" width="847mm" height="600mm"', $bleed);
+		self::assertStringContainsString('<rect x="-3" y="-3" width="847" height="600" fill="#ffffff"/>', $bleed, 'paper into the bleed');
+		self::assertStringNotContainsString('pst-crop', $bleed);
+		self::assertStringContainsString('viewBox="-10 -10 861 614" width="861mm" height="614mm"', $marks);
+		self::assertSame(1, substr_count($marks, 'class="pst-crop"'));
+		self::assertNotFalse(simplexml_load_string($marks));
+
+		self::assertStringContainsString(
+			'<clipPath id="pst-trim"><rect x="-3" y="-3" width="847" height="600"/></clipPath>',
+			$marks,
+			'nothing past the bleed but the marks',
+		);
+		self::assertStringNotContainsString('pst-trim', $bleed, 'the page ends with the bleed');
+		$onlyMarks = $this->poster->render($this->root(), $options, trim: new PosterTrim(marks: true))->svg;
+		self::assertStringContainsString('<clipPath id="pst-trim"><rect x="0" y="0" width="841" height="594"/></clipPath>', $onlyMarks);
+
+		// The drawing on the sheet stays where it was: only the paper, the clip and the marks are added.
+		$strip = static fn (string $svg): string => (string) preg_replace(
+			[
+				'/<svg[^>]*>/',
+				'/<rect [^>]*fill="#ffffff"\/>/',
+				'/<path class="pst-crop"[^>]*\/>/',
+				'/<clipPath id="pst-trim">.*?<\/clipPath><g clip-path="url\(#pst-trim\)">/',
+				'/<\/g><\/svg>$/',
+			],
+			['', '', '', '', '</svg>'],
+			$svg,
+		);
+		self::assertSame($strip($plain), $strip($marks));
 	}
 
 	public function testLeavesOutThePartsTheVisitorTurnedOff(): void
@@ -627,6 +667,7 @@ final class PosterTest extends TestCase
 			new PosterTreeBand($tree, $painted, $title),
 			new PosterFooter($repository, $view),
 			new HomePerson($repository, $config),
+			new PosterCropMarks(),
 		);
 
 		return [$repository, $poster];

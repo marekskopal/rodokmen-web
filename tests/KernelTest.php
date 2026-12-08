@@ -15,6 +15,7 @@ use Rodokmen\Site\Data\HomePerson;
 use Rodokmen\Site\Kernel;
 use Rodokmen\Site\Tests\Support\Fixture;
 use Rodokmen\Site\Tests\Support\Images;
+use Rodokmen\Site\Tests\Support\PdfPrograms;
 use const JSON_THROW_ON_ERROR;
 use const JSON_UNESCAPED_UNICODE;
 use const PHP_URL_QUERY;
@@ -41,6 +42,9 @@ final class KernelTest extends TestCase
 		Fixture::removeDir((string) getenv('SITE_LOG_DIR'));
 		putenv('SITE_DATA_DIR');
 		putenv('SITE_CACHE_DIR');
+		foreach (['SITE_PDF_RSVG', 'SITE_PDF_GHOSTSCRIPT', 'SITE_PDF_ICC'] as $name) {
+			putenv($name);
+		}
 		Fixture::removeDir($this->dir);
 	}
 
@@ -284,6 +288,60 @@ final class KernelTest extends TestCase
 
 		self::assertSame(404, $this->get('/predci/nikdo/plakat.svg', loggedIn: true)->getStatusCode());
 		self::assertSame(302, $this->get('/predci/antonin-novak-2024/plakat.svg')->getStatusCode());
+	}
+
+	public function testPosterPrintsOrMakesAPdfForAPrintShop(): void
+	{
+		PdfPrograms::requireComplete();
+		putenv('SITE_PDF_RSVG=' . PdfPrograms::rsvg());
+		putenv('SITE_PDF_GHOSTSCRIPT=' . PdfPrograms::ghostscript());
+		putenv('SITE_PDF_ICC=' . PdfPrograms::icc());
+		$this->kernel = Kernel::create(dirname(__DIR__));
+
+		$page = (string) $this->get('/predci/antonin-novak-2024/plakat?format=a4&styl=jednoduchy', loggedIn: true)->getBody();
+		self::assertStringContainsString('<button type="button" class="btn" data-print>Tisk</button>', $page);
+		self::assertStringNotContainsString('Tisk / PDF', $page);
+		self::assertStringContainsString('<summary class="btn btn-primary">PDF', $page);
+		self::assertStringContainsString('name="barvy" value="cmyk" form="poster-pdf" checked>', $page);
+		self::assertStringContainsString('name="spadavka" value="1" form="poster-pdf">', $page);
+		self::assertStringContainsString(
+			'<form id="poster-pdf" class="poster-pdf-form" method="get" action="/predci/antonin-novak-2024/plakat.pdf"',
+			$page,
+		);
+		self::assertStringContainsString('<input type="hidden" name="format" value="a4">', $page, 'the poster as it is shown');
+		self::assertStringContainsString('FOGRA39, PDF/X-4', $page);
+
+		$response = $this->get(
+			'/predci/antonin-novak-2024/plakat.pdf?format=a4&styl=jednoduchy&generace=1&barvy=cmyk&spadavka=1',
+			loggedIn: true,
+		);
+		$body = (string) $response->getBody();
+		self::assertSame(200, $response->getStatusCode(), $body);
+		self::assertSame('application/pdf', $response->getHeaderLine('Content-Type'));
+		self::assertSame(
+			'attachment; filename="plakat-antonin-novak-2024-a4-cmyk-spadavka.pdf"',
+			$response->getHeaderLine('Content-Disposition'),
+		);
+		self::assertStringStartsWith('%PDF-', $body);
+		self::assertStringContainsString('/OutputIntents', $body);
+
+		self::assertSame(404, $this->get('/predci/nikdo/plakat.pdf', loggedIn: true)->getStatusCode());
+		self::assertSame(302, $this->get('/predci/antonin-novak-2024/plakat.pdf')->getStatusCode());
+	}
+
+	public function testPosterWithoutThePdfProgramsOnlyPrints(): void
+	{
+		putenv('SITE_PDF_RSVG=' . $this->dir . '/missing');
+		$this->kernel = Kernel::create(dirname(__DIR__));
+
+		$page = (string) $this->get('/predci/antonin-novak-2024/plakat', loggedIn: true)->getBody();
+		self::assertStringContainsString('data-print>Tisk</button>', $page);
+		self::assertStringNotContainsString('data-pdf-menu', $page);
+		self::assertStringNotContainsString('plakat.pdf', $page);
+
+		$response = $this->get('/predci/antonin-novak-2024/plakat.pdf?barvy=rgb', loggedIn: true);
+		self::assertSame(503, $response->getStatusCode());
+		self::assertStringContainsString('neumí', (string) $response->getBody());
 	}
 
 	public function testServesWebpThumbnails(): void

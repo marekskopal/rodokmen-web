@@ -4,13 +4,21 @@ declare(strict_types=1);
 
 namespace Rodokmen\Site\Controller;
 
+use Laminas\Diactoros\Response;
 use Laminas\Diactoros\Response\TextResponse;
+use Laminas\Diactoros\Stream;
 use League\Route\Http\Exception\NotFoundException;
 use MarekSkopal\Router\Attribute\RouteGet;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Log\LoggerInterface;
 use Rodokmen\Site\Data\Model\Person;
 use Rodokmen\Site\Data\Repository;
+use Rodokmen\Site\View\Poster\Pdf\PdfColor;
+use Rodokmen\Site\View\Poster\Pdf\PdfException;
+use Rodokmen\Site\View\Poster\Pdf\PdfOptions;
+use Rodokmen\Site\View\Poster\Pdf\PdfTools;
+use Rodokmen\Site\View\Poster\Pdf\PosterPdf;
 use Rodokmen\Site\View\Poster\Poster;
 use Rodokmen\Site\View\Poster\PosterHeading;
 use Rodokmen\Site\View\Poster\PosterOptions;
@@ -21,8 +29,15 @@ use Rodokmen\Site\View\View;
  */
 final readonly class PosterController
 {
-	public function __construct(private Repository $repository, private View $view, private Poster $poster, private PosterHeading $heading,)
-	{
+	public function __construct(
+		private Repository $repository,
+		private View $view,
+		private Poster $poster,
+		private PosterHeading $heading,
+		private PosterPdf $pdf,
+		private PdfTools $pdfTools,
+		private LoggerInterface $logger,
+	) {
 	}
 
 	/**
@@ -58,6 +73,8 @@ final readonly class PosterController
 			'readable' => $readable->depth,
 			'auto' => $auto,
 			'sheet' => $auto ? $readable : $this->poster->render($person, $options),
+			'pdfTools' => $this->pdfTools,
+			'pdfColors' => PdfColor::cases(),
 		]);
 	}
 
@@ -70,18 +87,67 @@ final readonly class PosterController
 	public function download(ServerRequestInterface $request, array $args): ResponseInterface
 	{
 		$person = $this->person($args);
-		$query = $request->getQueryParams();
-		$options = PosterOptions::fromQuery($query, $this->poster->availableDepth($person));
-		if (!PosterOptions::hasDepth($query)) {
-			$options = $options->withDepth($this->poster->readable($person, $options)->depth);
-		}
-
+		$options = $this->fileOptions($request, $person);
 		$svg = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . $this->poster->render($person, $options, standalone: true)->svg;
 
 		return new TextResponse($svg, 200, [
 			'Content-Type' => 'image/svg+xml; charset=utf-8',
-			'Content-Disposition' => sprintf('attachment; filename="plakat-%s.svg"', preg_replace('/[^a-z0-9-]/', '', $person->slug)),
+			'Content-Disposition' => sprintf('attachment; filename="%s.svg"', $this->fileName($person)),
 		]);
+	}
+
+	/**
+	 * The same poster as a PDF for a print shop, made on the server (PosterPdf): ?barvy=cmyk|rgb, ?spadavka=1,
+	 * ?znacky=1 (PdfOptions) next to the poster's choices. 503 when the server lacks the programs for it.
+	 *
+	 * @param array<string, string> $args
+	 */
+	#[RouteGet('/predci/{slug}/plakat.pdf')]
+	public function pdf(ServerRequestInterface $request, array $args): ResponseInterface
+	{
+		$person = $this->person($args);
+		$options = $this->fileOptions($request, $person);
+		$pdf = PdfOptions::fromQuery($request->getQueryParams());
+		if (!$this->pdfTools->supports($pdf)) {
+			return new TextResponse('Tento server takové PDF vytvořit neumí (chybí mu rsvg-convert, Ghostscript nebo profil CMYK).', 503);
+		}
+
+		try {
+			$content = $this->pdf->make($person, $options, $pdf, $options->title !== '' ? $options->title : $this->heading->of($person));
+		} catch (PdfException $exception) {
+			$this->logger->error('Poster PDF failed: ' . $exception->getMessage());
+
+			return new TextResponse('PDF se nepodařilo vytvořit. Zkuste to prosím znovu, případně s menším papírem.', 500);
+		}
+
+		$body = new Stream('php://temp', 'wb+');
+		$body->write($content);
+		$body->rewind();
+
+		return new Response($body, 200, [
+			'Content-Type' => 'application/pdf',
+			'Content-Length' => (string) strlen($content),
+			'Content-Disposition' => sprintf(
+				'attachment; filename="%s-%s%s.pdf"',
+				$this->fileName($person),
+				$options->format->value,
+				$pdf->fileSuffix(),
+			),
+		]);
+	}
+
+	/** The poster's choices for a file: without a chosen number of generations, the most that stay readable. */
+	private function fileOptions(ServerRequestInterface $request, Person $person): PosterOptions
+	{
+		$query = $request->getQueryParams();
+		$options = PosterOptions::fromQuery($query, $this->poster->availableDepth($person));
+
+		return PosterOptions::hasDepth($query) ? $options : $options->withDepth($this->poster->readable($person, $options)->depth);
+	}
+
+	private function fileName(Person $person): string
+	{
+		return sprintf('plakat-%s', preg_replace('/[^a-z0-9-]/', '', $person->slug));
 	}
 
 	/** @param array<string, string> $args */

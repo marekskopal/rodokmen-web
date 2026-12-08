@@ -24,6 +24,8 @@ use Rodokmen\Site\Data\Repository;
 use Rodokmen\Site\Http\AuthMiddleware;
 use Rodokmen\Site\Http\SecurityHeaders;
 use Rodokmen\Site\Logger\Logger;
+use Rodokmen\Site\View\Poster\Pdf\CommandRunner;
+use Rodokmen\Site\View\Poster\Pdf\ProcessRunner;
 use Rodokmen\Site\View\View;
 use SplFileInfo;
 use Throwable;
@@ -45,6 +47,7 @@ final readonly class Kernel
 		$container->set(Config::class, $config);
 		$container->set(Container::class, $container);
 		$container->set(LoggerInterface::class, Logger::initLogger($config->logDir, $config->logDebug, $config->logStderr, $handleErrors));
+		$container->set(CommandRunner::class, new ProcessRunner());
 
 		return new self($container);
 	}

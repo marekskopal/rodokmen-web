@@ -21,6 +21,20 @@ final class PosterDecorTest extends TestCase
 		);
 	}
 
+	public function testPaperReachesIntoTheBleed(): void
+	{
+		$decor = new PosterDecor(new PosterBrush());
+
+		self::assertSame(
+			'<rect x="-3" y="-3" width="216" height="303" fill="#ffffff"/>',
+			$decor->paper(PosterStyle::Simple, 210, 297, new PosterRandom('paper'), 3.0),
+		);
+		$parchment = $decor->paper(PosterStyle::Historical, 210, 297, new PosterRandom('paper'), 3.0);
+		self::assertStringContainsString('<rect x="-3" y="-3" width="216" height="303" fill="url(#pst-paper)"/>', $parchment);
+		self::assertStringContainsString('gradientUnits="userSpaceOnUse"', $parchment, 'the edges darken where the sheet ends');
+		self::assertStringContainsString('gradientTransform="scale(210 297)"', $parchment);
+	}
+
 	public function testParchmentIsStainedTheSameWayEveryTime(): void
 	{
 		$decor = new PosterDecor(new PosterBrush());
