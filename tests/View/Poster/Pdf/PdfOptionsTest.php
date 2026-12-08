@@ -37,4 +37,10 @@ final class PdfOptionsTest extends TestCase
 
 		self::assertEquals(new PdfOptions(), $options);
 	}
+
+	public function testRgbByDefaultWhereTheServerCannotMakeCmyk(): void
+	{
+		self::assertSame(PdfColor::Rgb, PdfOptions::fromQuery([], PdfColor::Rgb)->color);
+		self::assertSame(PdfColor::Cmyk, PdfOptions::fromQuery(['barvy' => 'cmyk'], PdfColor::Rgb)->color, 'a choice stays');
+	}
 }

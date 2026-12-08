@@ -12,9 +12,9 @@ use Rodokmen\Site\Tests\Support\Fixture;
 use Rodokmen\Site\Tests\View\Poster\PosterTest;
 use Rodokmen\Site\View\Poster\Orientation;
 use Rodokmen\Site\View\Poster\PaperFormat;
+use Rodokmen\Site\View\Poster\Pdf\CmykPreparation;
 use Rodokmen\Site\View\Poster\Pdf\CommandRunner;
 use Rodokmen\Site\View\Poster\Pdf\GhostscriptProlog;
-use Rodokmen\Site\View\Poster\Pdf\NeutralGray;
 use Rodokmen\Site\View\Poster\Pdf\PdfColor;
 use Rodokmen\Site\View\Poster\Pdf\PdfException;
 use Rodokmen\Site\View\Poster\Pdf\PdfOptions;
@@ -24,6 +24,7 @@ use Rodokmen\Site\View\Poster\Poster;
 use Rodokmen\Site\View\Poster\PosterLayout;
 use Rodokmen\Site\View\Poster\PosterOptions;
 use Rodokmen\Site\View\Poster\PosterStyle;
+use const GLOB_ONLYDIR;
 
 /** Which programs make the PDF with which options – with a runner that only pretends (PosterPdfProgramsTest runs them). */
 final class PosterPdfTest extends TestCase
@@ -106,7 +107,7 @@ final class PosterPdfTest extends TestCase
 		self::assertSame('%PDF from gs', $pdf);
 		self::assertCount(3, $this->runner->commands);
 		[, $plain, $cmyk] = $this->runner->commands;
-		self::assertContains('-dCompressPages=false', $plain, 'the colours readable for NeutralGray');
+		self::assertContains('-dCompressPages=false', $plain, 'the colours readable for CmykPreparation');
 		self::assertSame("%PDF\n0 g     \n", $this->runner->inputs['gray.pdf'] ?? '', 'black as grey before the conversion');
 		$icc = $this->dir . '/ISOcoated_v2_eci.icc';
 		foreach (['-dPDFX=4', '-sColorConversionStrategy=CMYK', '-sProcessColorModel=DeviceCMYK', '-sOutputICCProfile=' . $icc, '--permit-file-read=' . $icc] as $argument) {
@@ -165,6 +166,16 @@ final class PosterPdfTest extends TestCase
 		self::assertSame([], glob($this->dir . '/cache/pdf/*/*'));
 	}
 
+	public function testTheFilesOfAKilledWorkerGoWithTheNextPdf(): void
+	{
+		mkdir($this->dir . '/cache/pdf/0123456789abcdef', 0775, true);
+		file_put_contents($this->dir . '/cache/pdf/0123456789abcdef/rgb.pdf', '%PDF left behind');
+
+		$this->pdf()->make($this->person(), $this->options(), new PdfOptions(PdfColor::Rgb), 'Rod');
+
+		self::assertSame([], glob($this->dir . '/cache/pdf/*', GLOB_ONLYDIR));
+	}
+
 	private function pdf(?Config $config = null, ?CommandRunner $runner = null): PosterPdf
 	{
 		$config ??= $this->config();
@@ -174,7 +185,7 @@ final class PosterPdfTest extends TestCase
 			new PdfTools($config),
 			$runner ?? $this->runner,
 			new GhostscriptProlog(),
-			new NeutralGray(),
+			new CmykPreparation(),
 			$config,
 		);
 	}

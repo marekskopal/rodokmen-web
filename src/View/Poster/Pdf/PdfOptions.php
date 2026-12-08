@@ -13,13 +13,16 @@ final readonly class PdfOptions
 	{
 	}
 
-	/** @param array<mixed> $query */
-	public static function fromQuery(array $query): self
+	/**
+	 * @param array<mixed> $query
+	 * @param PdfColor $color without ?barvy= (or with an unknown one): RGB where the server cannot make CMYK
+	 */
+	public static function fromQuery(array $query, PdfColor $color = PdfColor::Cmyk): self
 	{
 		$value = static fn (string $key): string => is_string($query[$key] ?? null) ? $query[$key] : '';
 
 		return new self(
-			PdfColor::tryFrom($value('barvy')) ?? PdfColor::Cmyk,
+			PdfColor::tryFrom($value('barvy')) ?? $color,
 			$value('spadavka') === '1',
 			$value('znacky') === '1',
 		);

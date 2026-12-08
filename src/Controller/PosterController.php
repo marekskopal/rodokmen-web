@@ -107,7 +107,7 @@ final readonly class PosterController
 	{
 		$person = $this->person($args);
 		$options = $this->fileOptions($request, $person);
-		$pdf = PdfOptions::fromQuery($request->getQueryParams());
+		$pdf = PdfOptions::fromQuery($request->getQueryParams(), $this->pdfTools->canCmyk() ? PdfColor::Cmyk : PdfColor::Rgb);
 		if (!$this->pdfTools->supports($pdf)) {
 			return new TextResponse('Tento server takové PDF vytvořit neumí (chybí mu rsvg-convert, Ghostscript nebo profil CMYK).', 503);
 		}

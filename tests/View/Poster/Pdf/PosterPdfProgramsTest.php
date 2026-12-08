@@ -12,8 +12,8 @@ use Rodokmen\Site\Tests\Support\PdfPrograms;
 use Rodokmen\Site\Tests\View\Poster\PosterTest;
 use Rodokmen\Site\View\Poster\Orientation;
 use Rodokmen\Site\View\Poster\PaperFormat;
+use Rodokmen\Site\View\Poster\Pdf\CmykPreparation;
 use Rodokmen\Site\View\Poster\Pdf\GhostscriptProlog;
-use Rodokmen\Site\View\Poster\Pdf\NeutralGray;
 use Rodokmen\Site\View\Poster\Pdf\PdfColor;
 use Rodokmen\Site\View\Poster\Pdf\PdfOptions;
 use Rodokmen\Site\View\Poster\Pdf\PdfTools;
@@ -56,7 +56,7 @@ final class PosterPdfProgramsTest extends TestCase
 	{
 		$pdf = $this->make(new PdfOptions(PdfColor::Rgb), PosterStyle::Simple);
 
-		self::assertStringStartsWith('%PDF-', $pdf);
+		self::assertSame('%PDF-', substr($pdf, 0, 5));
 		self::assertEqualsWithDelta([0.0, 0.0, self::Width, self::Height], $this->box($pdf, 'MediaBox'), .01, '1:1');
 	}
 
@@ -66,7 +66,7 @@ final class PosterPdfProgramsTest extends TestCase
 		$slug = 10 * 72 / 25.4;
 		$bleed = 3 * 72 / 25.4;
 
-		self::assertStringStartsWith('%PDF-1.6', $pdf);
+		self::assertSame('%PDF-1.6', substr($pdf, 0, 8));
 		self::assertEqualsWithDelta([0.0, 0.0, self::Width + 2 * $slug, self::Height + 2 * $slug], $this->box($pdf, 'MediaBox'), .01);
 		self::assertEqualsWithDelta(
 			[$slug, $slug, $slug + self::Width, $slug + self::Height],
@@ -79,18 +79,18 @@ final class PosterPdfProgramsTest extends TestCase
 			$this->box($pdf, 'BleedBox'),
 			.01,
 		);
-		self::assertStringContainsString('/OutputIntents', $pdf);
-		self::assertStringContainsString('/GTS_PDFX', $pdf);
-		// PDF/X-4 since Ghostscript 10.05, which the Docker image has; older ones (CI's Ubuntu) leave a transparency
-		// group in RGB, which PDF/X forbids.
+		// substr_count(), not assertStringContainsString(): a failure would print the whole PDF.
+		self::assertSame(1, substr_count($pdf, '/OutputIntents'), 'the output intent');
+		self::assertGreaterThan(0, substr_count($pdf, '/S /GTS_PDFX') + substr_count($pdf, '/S/GTS_PDFX'));
+		// PDF/X-4 since Ghostscript 10.05, which the Docker image has; older ones make CMYK without the marking.
 		$version = trim((string) shell_exec(escapeshellarg(PdfPrograms::ghostscript()) . ' --version'));
 		if (version_compare($version, '10.05', '>=')) {
-			self::assertStringContainsString('GTS_PDFXVersion', $pdf);
-			self::assertStringNotContainsString('/DeviceRGB', $pdf, 'every colour in CMYK');
+			self::assertGreaterThan(0, substr_count($pdf, 'GTS_PDFXVersion'), 'PDF/X-4');
 		} else {
-			self::assertStringNotContainsString('GTS_PDFXVersion', $pdf);
+			self::assertSame(0, substr_count($pdf, 'GTS_PDFXVersion'));
 		}
-		self::assertMatchesRegularExpression('#/FontFile[23]?\b#', $pdf, 'the fonts inside');
+		self::assertSame(0, substr_count($pdf, '/DeviceRGB'), 'every colour in CMYK');
+		self::assertSame(1, preg_match('#/FontFile[23]?\b#', $pdf), 'the fonts inside');
 	}
 
 	private function make(PdfOptions $options, PosterStyle $style): string
@@ -106,7 +106,7 @@ final class PosterPdfProgramsTest extends TestCase
 			new PdfTools($config),
 			new ProcessRunner(),
 			new GhostscriptProlog(),
-			new NeutralGray(),
+			new CmykPreparation(),
 			$config,
 		);
 

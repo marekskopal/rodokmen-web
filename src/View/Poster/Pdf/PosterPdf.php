@@ -8,13 +8,14 @@ use Rodokmen\Site\Config;
 use Rodokmen\Site\Data\Model\Person;
 use Rodokmen\Site\View\Poster\Poster;
 use Rodokmen\Site\View\Poster\PosterOptions;
+use const GLOB_ONLYDIR;
 use const LOCK_EX;
 use const LOCK_UN;
 
 /**
  * The poster as a PDF for a print shop: drawn 1:1 on the paper (plus the bleed and the crop marks), vector, with the
  * fonts inside. rsvg-convert makes the PDF from the SVG; Ghostscript gives it the title and the boxes of the page and
- * writes it in plain objects, and for CMYK writes the black and grey colours as grey (NeutralGray) and converts the
+ * writes it in plain objects, and for CMYK writes the black and grey colours as grey (CmykPreparation) and converts the
  * rest with the ICC profile into PDF/X-4 (a CMYK PDF with the same output intent with Ghostscript before 10.05).
  */
 final readonly class PosterPdf
@@ -30,7 +31,7 @@ final readonly class PosterPdf
 		private PdfTools $tools,
 		private CommandRunner $runner,
 		private GhostscriptProlog $prolog,
-		private NeutralGray $neutralGray,
+		private CmykPreparation $cmykPreparation,
 		private Config $config,
 	) {
 	}
@@ -61,20 +62,33 @@ final readonly class PosterPdf
 
 		try {
 			flock($lock, LOCK_EX);
+			// With the lock held no other PDF is being made: a folder left here is from a worker that was killed
+			// before it could clean up (the lock dies with its process).
+			$left = glob($base . '/*', GLOB_ONLYDIR);
+			foreach ($left === false ? [] : $left as $old) {
+				self::remove($old);
+			}
+
 			if (!@mkdir($dir, 0700)) {
 				throw new PdfException('Cannot create ' . $dir);
 			}
 
 			return $this->convert($dir, $person, $options, $pdf, $title);
 		} finally {
-			$files = glob($dir . '/*');
-			foreach ($files === false ? [] : $files as $file) {
-				@unlink($file);
-			}
-			@rmdir($dir);
+			self::remove($dir);
 			flock($lock, LOCK_UN);
 			fclose($lock);
 		}
+	}
+
+	/** A working folder with its files (the programs write no subfolders). */
+	private static function remove(string $dir): void
+	{
+		$files = glob($dir . '/*');
+		foreach ($files === false ? [] : $files as $file) {
+			@unlink($file);
+		}
+		@rmdir($dir);
 	}
 
 	private function convert(string $dir, Person $person, PosterOptions $options, PdfOptions $pdf, string $title): string
@@ -120,7 +134,7 @@ final readonly class PosterPdf
 			$dir . '/plain.pdf',
 			$dir . '/rgb.pdf',
 		], self::Timeout);
-		file_put_contents($dir . '/gray.pdf', $this->neutralGray->apply($this->read($dir . '/plain.pdf')));
+		file_put_contents($dir . '/gray.pdf', $this->cmykPreparation->apply($this->read($dir . '/plain.pdf')));
 		$this->runner->run([
 			...$this->ghostscript(),
 			...($pdfx ? ['-dPDFX=4'] : []),

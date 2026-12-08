@@ -322,8 +322,8 @@ final class KernelTest extends TestCase
 			'attachment; filename="plakat-antonin-novak-2024-a4-cmyk-spadavka.pdf"',
 			$response->getHeaderLine('Content-Disposition'),
 		);
-		self::assertStringStartsWith('%PDF-', $body);
-		self::assertStringContainsString('/OutputIntents', $body);
+		self::assertSame('%PDF-', substr($body, 0, 5));
+		self::assertSame(1, substr_count($body, '/OutputIntents'), 'not the whole PDF printed on a failure');
 
 		self::assertSame(404, $this->get('/predci/nikdo/plakat.pdf', loggedIn: true)->getStatusCode());
 		self::assertSame(302, $this->get('/predci/antonin-novak-2024/plakat.pdf')->getStatusCode());
