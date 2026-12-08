@@ -10,6 +10,16 @@ number changes only when old clients or servers could not read it – see *Bundl
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-08
+
+The ancestor poster as a PDF for a print shop: CMYK, 1:1, with the bleed and crop marks.
+
+**Upgrading.** Docker: `docker compose pull && docker compose up -d` – the image brings everything for the PDF.
+Apache: `composer install --no-dev` and `pnpm install --frozen-lockfile --prod && pnpm build` as after every update;
+for the PDF install `rsvg-convert`, Ghostscript (≥ 10.05 for PDF/X-4), EB Garamond as TrueType and the CMYK profile
+in `SITE_PDF_ICC` – see *Apache without Docker* in the README. Without them the poster only prints from the browser
+as before. Installed `rodokmen-sync` 1.3.0 keeps working.
+
 ### Website
 
 - **Poster: PDF for a print shop.** The poster's "Tisk / PDF" button is now two: **Tisk** prints from the browser as
@@ -23,6 +33,10 @@ number changes only when old clients or servers could not read it – see *Bundl
   - The Docker image brings `rsvg-convert`, Ghostscript, EB Garamond as TrueType and the profile (downloaded from
     eci.org at build time and checked by its SHA-256). Elsewhere, see *Apache without Docker* in the README; what is
     missing the menu leaves out (`SITE_PDF_RSVG`, `SITE_PDF_GHOSTSCRIPT`, `SITE_PDF_ICC`).
+
+### Bundle format
+
+- Unchanged: format 1.
 
 ## [1.6.0] - 2026-12-01
 
@@ -434,7 +448,8 @@ The first release.
 - Format 1 (`manifest.json` with the SHA-256 and size of every file; `site.json`, `md/*.md`, `img/*.jpg`,
   `full/*.jpg`).
 
-[Unreleased]: https://github.com/marekskopal/rodokmen-web/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/marekskopal/rodokmen-web/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.7.0
 [1.6.0]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.6.0
 [1.5.0]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.5.0
 [1.4.1]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.4.1
