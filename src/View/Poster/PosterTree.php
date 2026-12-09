@@ -44,7 +44,7 @@ final readonly class PosterTree
 		float $height,
 		bool $upward,
 		float $maxFont,
-		bool $blanks = false,
+		LabelOptions $labels = new LabelOptions(),
 	): string
 	{
 		$depthSize = ($upward ? $height : $width) / count($generations);
@@ -59,7 +59,7 @@ final readonly class PosterTree
 			$boxBreadth = $this->boxBreadth($slot, $breadth, $boxDepth, $upward);
 			$people = array_values(array_filter($row));
 			[$w, $h] = $upward ? [$boxBreadth, $boxDepth] : [$boxDepth, $boxBreadth];
-			$text = $this->text->fit($people, $w, $h, $maxFont, $blanks);
+			$text = $this->text->fit($people, $w, $h, $maxFont, $labels);
 			foreach ($row as $i => $person) {
 				$rect = $this->place($g, $i, $depthSize, $slot, $boxBreadth, $height, $upward);
 				$boxes .= $this->box($person, $g, $i, $style, $rect, $stroke, $text);

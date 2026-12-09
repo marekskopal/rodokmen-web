@@ -110,7 +110,7 @@ final readonly class Poster
 			self::mm($width + 2 * $outset),
 			self::mm($height + 2 * $outset),
 			$this->view->e($options->style->font()),
-			$this->view->e('Předci osoby ' . $root->name),
+			$this->view->e('Předci osoby ' . $options->labels()->name($root->name)),
 		)
 			. '<style>' . ($options->style->usesWebFont() ? $this->fonts->css($standalone) : '') . $this->css($options->style) . '</style>'
 			. '<defs>' . implode('', $defs) . '</defs>'
@@ -230,7 +230,7 @@ final readonly class Poster
 			'<g transform="translate(%.1f,%.1f)">%s</g>',
 			$margin + $areaWidth / 2,
 			$cy,
-			$this->fan->render($generations, $options->style, $radius, $half, $defs, $options->blanks),
+			$this->fan->render($generations, $options->style, $radius, $half, $defs, $options->labels()),
 		);
 
 		$parts = $options->parts;
@@ -303,9 +303,9 @@ final readonly class Poster
 					$size * .9,
 					$options->parts->footerLeft(),
 					$descendants,
-					$options->blanks,
+					$options->labels(),
 				)
-				: $this->tree->render($generations, $options->style, $areaWidth, $treeHeight, $upward, $size * .9, $options->blanks),
+				: $this->tree->render($generations, $options->style, $areaWidth, $treeHeight, $upward, $size * .9, $options->labels()),
 		);
 
 		// The painted tree colours men and women, not the family lines: it lists no lines.
@@ -384,7 +384,7 @@ final readonly class Poster
 	private function subtitle(Person $root, PosterOptions $options): string
 	{
 		return implode(' · ', array_filter([
-			$options->parts->person() ? 'Předci osoby ' . $root->name : '',
+			$options->parts->person() ? 'Předci osoby ' . $options->labels()->name($root->name) : '',
 			$options->parts->generations() ? $this->view->plural($options->depth, 'generace', 'generace', 'generací') : '',
 		], static fn (string $part): bool => $part !== ''));
 	}

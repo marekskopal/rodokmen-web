@@ -185,6 +185,17 @@ test('unknown years can be left as room to write in by hand', async ({ page }) =
 	await expect(page.getByRole('link', { name: 'Stáhnout SVG' })).toHaveAttribute('href', /dopsat=1/);
 });
 
+test('names can leave out the marks of an uncertain reading', async ({ page }) => {
+	await openPoster(page);
+	const box = page.getByRole('checkbox', { name: 'Jména bez otazníků „(?)“' });
+	await expect(box).not.toBeChecked();
+
+	await box.check();
+
+	await expect(page).toHaveURL(/bez-otazniku=1/);
+	await expect(page.getByRole('link', { name: 'Stáhnout SVG' })).toHaveAttribute('href', /bez-otazniku=1/);
+});
+
 test('the PDF menu remembers its choices and downloads the poster for a print shop', async ({ page }) => {
 	await openPoster(page);
 	const menu = page.locator('[data-pdf-menu]');

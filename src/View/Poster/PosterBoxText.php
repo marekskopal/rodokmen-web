@@ -42,27 +42,28 @@ final readonly class PosterBoxText
 
 	/**
 	 * @param list<Person> $people the ancestors of one generation, in boxes of $width × $height
-	 * @param bool $blanks unknown years as room to write them in by hand
+	 * @param LabelOptions $labels how the names and years are written
 	 */
-	public function fit(array $people, float $width, float $height, float $maxFont, bool $blanks = false): BoxText
+	public function fit(array $people, float $width, float $height, float $maxFont, LabelOptions $labels = new LabelOptions()): BoxText
 	{
-		[$across, $acrossTwo] = $this->fitAlong($people, $width, $height, $blanks);
-		[$along, $alongTwo] = $this->fitAlong($people, $height, $width, $blanks);
+		[$across, $acrossTwo] = $this->fitAlong($people, $width, $height, $labels);
+		[$along, $alongTwo] = $this->fitAlong($people, $height, $width, $labels);
 
 		return $along > $across * self::AlongBonus
-			? new BoxText(min($maxFont, $along), $alongTwo, true, blanks: $blanks)
-			: new BoxText(min($maxFont, $across), $acrossTwo, false, blanks: $blanks);
+			? new BoxText(min($maxFont, $along), $alongTwo, true, labels: $labels)
+			: new BoxText(min($maxFont, $across), $acrossTwo, false, labels: $labels);
 	}
 
 	/** Name and years centred at $cx, $cy. */
 	public function write(Person $person, string $class, float $cx, float $cy, BoxText $text): string
 	{
 		$size = $text->size;
-		$years = $this->years->format($person->y, $text->blanks);
+		$years = $this->years->format($person->y, $text->labels->blanks);
+		$name = $text->labels->name($person->name);
 		$out = sprintf('<g transform="translate(%.1f,%.1f)%s">', $cx, $cy, $text->turned ? ' rotate(-90)' : '');
 		if ($text->twoLines && $years !== '') {
 			return $out
-				. $this->labels->text('pst-t pst-name' . $class, $size * self::NameBaseline, $size, $person->name)
+				. $this->labels->text('pst-t pst-name' . $class, $size * self::NameBaseline, $size, $name)
 				. $this->labels->text('pst-t' . $class, $size * self::YearsBaseline, $size * self::YearsSize, $years)
 				. '</g>';
 		}
@@ -72,7 +73,7 @@ final readonly class PosterBoxText
 			$class,
 			$size * self::LineBaseline,
 			$size,
-			$this->view->e($person->name),
+			$this->view->e($name),
 			$years !== '' ? ' <tspan class="pst-years">' . $this->view->e($years) . '</tspan>' : '',
 		);
 	}
@@ -83,17 +84,18 @@ final readonly class PosterBoxText
 	 *
 	 * @return list<array{string, float, float}>
 	 */
-	public function extents(Person $person, bool $twoLines, bool $blanks = false): array
+	public function extents(Person $person, bool $twoLines, LabelOptions $labels = new LabelOptions()): array
 	{
-		$years = $this->years->format($person->y, $blanks);
+		$years = $this->years->format($person->y, $labels->blanks);
+		$name = $labels->name($person->name);
 		if ($twoLines && $years !== '') {
 			return [
-				[$person->name, 1.0, self::Ascent - self::NameBaseline],
+				[$name, 1.0, self::Ascent - self::NameBaseline],
 				[$years, self::YearsSize, self::YearsBaseline + self::Descent * self::YearsSize],
 			];
 		}
 
-		return [[trim($person->name . ' ' . $years), 1.0, max(self::LineBaseline + self::Descent, self::Ascent - self::LineBaseline)]];
+		return [[trim($name . ' ' . $years), 1.0, max(self::LineBaseline + self::Descent, self::Ascent - self::LineBaseline)]];
 	}
 
 	/**
@@ -102,14 +104,15 @@ final readonly class PosterBoxText
 	 * @param list<Person> $people
 	 * @return array{float, bool} font size, two lines
 	 */
-	private function fitAlong(array $people, float $length, float $cross, bool $blanks): array
+	private function fitAlong(array $people, float $length, float $cross, LabelOptions $labels): array
 	{
 		$room = $length * .9;
 		[$one, $two] = [$cross * .7, $cross * .85 / (1 + self::YearsSize * 1.3)];
 		foreach ($people as $person) {
-			$years = $this->years->format($person->y, $blanks);
-			$name = $this->geometry->fit($person->name, $room, INF);
-			$one = min($one, $this->geometry->fit(trim($person->name . ' ' . $years), $room, INF));
+			$years = $this->years->format($person->y, $labels->blanks);
+			$written = $labels->name($person->name);
+			$name = $this->geometry->fit($written, $room, INF);
+			$one = min($one, $this->geometry->fit(trim($written . ' ' . $years), $room, INF));
 			$two = min($two, $years === '' ? $name : min($name, $this->geometry->fit($years, $room, INF) / self::YearsSize));
 		}
 

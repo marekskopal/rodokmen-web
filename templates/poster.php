@@ -112,6 +112,10 @@ $partSwitches = static function (string $main, string $label, array $parts) use 
             <input type="checkbox" name="dopsat" value="1" <?= $options->blanks ? 'checked' : '' ?>>
             Neznámé roky jako místo k dopsání
         </label>
+        <label class="filter-check poster-uncertain">
+            <input type="checkbox" name="bez-otazniku" value="1" <?= $options->hideUncertain ? 'checked' : '' ?>>
+            Jména bez otazníků „(?)“
+        </label>
         <div class="poster-title-field">
             <label class="field"><span class="field-label">Nadpis</span>
                 <input type="text" class="filter-text" name="nadpis" value="<?= $v->e($options->title) ?>" maxlength="<?= PosterOptions::MaxTitleLength ?>" placeholder="<?= $v->e($heading) ?>">

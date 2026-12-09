@@ -21,6 +21,8 @@ final readonly class PosterOptions
 		public string $descendant = '',
 		/** Unknown years as room to write them in by hand instead of "?" (FanYears::format()). */
 		public bool $blanks = false,
+		/** Names without "(?)", the mark of an uncertain reading. */
+		public bool $hideUncertain = false,
 	) {
 	}
 
@@ -45,6 +47,7 @@ final readonly class PosterOptions
 			PosterParts::fromQuery($query),
 			trim(self::string($query, 'potomci')),
 			self::string($query, 'dopsat') === '1',
+			self::string($query, 'bez-otazniku') === '1',
 		);
 	}
 
@@ -70,6 +73,7 @@ final readonly class PosterOptions
 			$this->parts,
 			$this->descendant,
 			$this->blanks,
+			$this->hideUncertain,
 		);
 	}
 
@@ -89,7 +93,14 @@ final readonly class PosterOptions
 			'nadpis' => $this->title,
 			'potomci' => $this->descendant,
 			'dopsat' => $this->blanks ? '1' : '',
+			'bez-otazniku' => $this->hideUncertain ? '1' : '',
 		] + $this->parts->query(), static fn (string $value): bool => $value !== ''));
+	}
+
+	/** How the names and years are written. */
+	public function labels(): LabelOptions
+	{
+		return new LabelOptions($this->blanks, $this->hideUncertain);
 	}
 
 	/** Width of the sheet in millimetres. */

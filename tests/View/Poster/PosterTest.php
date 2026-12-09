@@ -207,6 +207,39 @@ final class PosterTest extends TestCase
 		self::assertNotFalse(simplexml_load_string($blanks), 'well-formed SVG');
 	}
 
+	#[DataProvider('layouts')]
+	public function testUncertainReadingsCanBeLeftOutOfTheNames(PosterLayout $layout): void
+	{
+		$data = Fixture::siteData();
+		$people = $data['people'];
+		self::assertIsArray($people);
+		$marie = $people['marie-mala-1992'];
+		self::assertIsArray($marie);
+		$data['people'] = ['marie-mala-1992' => ['name' => 'Marie Malá (?)'] + $marie] + $people;
+		$dir = Fixture::dataDir($data);
+
+		try {
+			[, $poster] = self::poster($dir);
+			$options = $this->options($layout);
+			$shown = $poster->render($this->root(), $options)->svg;
+			$hidden = $poster->render($this->root(), new PosterOptions(
+				$layout,
+				PaperFormat::A1,
+				Orientation::Landscape,
+				2,
+				PosterStyle::Simple,
+				'',
+				hideUncertain: true,
+			))->svg;
+		} finally {
+			Fixture::removeDir($dir);
+		}
+
+		self::assertStringContainsString('(?)', $shown, 'shown by default');
+		self::assertStringNotContainsString('(?)', $hidden);
+		self::assertMatchesRegularExpression('/>(Marie Malá|Malá)</', $hidden);
+	}
+
 	public function testTitleIsEscaped(): void
 	{
 		$options = new PosterOptions(
