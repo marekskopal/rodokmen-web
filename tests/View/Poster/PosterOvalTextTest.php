@@ -129,6 +129,23 @@ final class PosterOvalTextTest extends TestCase
 		self::assertStringContainsString('>Novák (?)</text>', $svg);
 	}
 
+	public function testWithBlanksNotesStayWithTheName(): void
+	{
+		$text = new BoxText(10.0, true, false, true, true);
+		$lines = static fn (string $svg): array => preg_match_all('/<tspan x="0" y="[^"]+">([^<]+)</', $svg, $m) > 0 ? $m[1] : [];
+		$base = $this->person('antonin-novak-2024');
+
+		// Next to the room for a year the note would read as what to write in, alone it would be a line of its own.
+		foreach (['1782 – ?' => '1782–' . FanYears::Blank, '? – ?' => ''] as $y => $years) {
+			$svg = $this->text->write($this->renamed($base, 'Jan Josef Novák (?)', $y), '', 0, 0, $text);
+			self::assertSame(['Jan Josef', 'Novák (?)'], $lines($svg));
+			self::assertStringNotContainsString('(?)<', str_replace('Novák (?)<', '', $svg));
+			if ($years !== '') {
+				self::assertStringContainsString('>' . $years . '</text>', $svg);
+			}
+		}
+	}
+
 	public function testGaramondIsMeasuredLetterByLetter(): void
 	{
 		$widths = new PosterTextWidth();
@@ -150,9 +167,11 @@ final class PosterOvalTextTest extends TestCase
 		self::assertSame($widths->of('1774', PosterStyle::Historical), $widths->of(FanYears::Blank, PosterStyle::Historical));
 	}
 
-	private function renamed(Person $person, string $name): Person
+	private function renamed(Person $person, string $name, ?string $y = null): Person
 	{
-		return new ReflectionClass(Person::class)->newInstanceArgs(['name' => $name] + get_object_vars($person));
+		$changed = ['name' => $name] + ($y !== null ? ['y' => $y] : []);
+
+		return new ReflectionClass(Person::class)->newInstanceArgs($changed + get_object_vars($person));
 	}
 
 	private function person(string $slug): Person

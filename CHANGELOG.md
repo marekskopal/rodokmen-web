@@ -10,6 +10,11 @@ number changes only when old clients or servers could not read it – see *Bundl
 
 ## [Unreleased]
 
+### Website
+
+- **Poster with room for the missing years:** a note after a name split over two lines ("(?)") stays on the line
+  of the surname instead of going next to the empty room for a year, where it read as the year to write in.
+
 ## [1.7.0] - 2026-12-08
 
 The ancestor poster as a PDF for a print shop: CMYK, 1:1, with the bleed and crop marks.

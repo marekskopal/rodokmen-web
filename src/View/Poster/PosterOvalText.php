@@ -148,7 +148,8 @@ final readonly class PosterOvalText
 	 */
 	private function lines(Person $person, BoxText $text): ?array
 	{
-		// Notes in parentheses after the name ("(?)") go to the line of the years, where they take less room.
+		// Notes in parentheses after the name ("(?)") go to the line of the years, where they take less room
+		// (with blanks they stay with the name, see below).
 		preg_match('/^(.*?)((?:\s*\([^)]*\))*)$/u', trim($person->name), $note);
 		[$name, $notes] = [trim($note[1] ?? ''), trim($note[2] ?? '')];
 		// Before the birth surname ("Marie Nováková / roz. Malá"), else before the last word ("Jan / Novák").
@@ -156,8 +157,14 @@ final readonly class PosterOvalText
 			return null;
 		}
 
-		$small = trim($this->years->format($person->y, $text->blanks) . ' ' . $notes);
-		$parts = [[$m[1], true, 1.0], [$m[2], true, 1.0]];
+		$years = $this->years->format($person->y, $text->blanks);
+		$last = $m[2];
+		if ($text->blanks && $notes !== '') {
+			// Next to the room for a year ("1782– (?)") a note would read as the year to write in: it stays with the name.
+			[$last, $notes] = [$last . ' ' . $notes, ''];
+		}
+		$small = trim($years . ' ' . $notes);
+		$parts = [[$m[1], true, 1.0], [$last, true, 1.0]];
 		if ($small !== '') {
 			$parts[] = [$small, false, PosterBoxText::YearsSize];
 		}
