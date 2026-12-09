@@ -42,9 +42,16 @@ final readonly class PosterFan
 	/**
 	 * @param non-empty-list<list<?string>> $generations from Repository::ancestorGenerations(), the person first
 	 * @param list<string> $defs text paths, added to the SVG's defs
-	 * @param bool $blanks unknown years as room to write them in by hand
+	 * @param LabelOptions $labels how the names and years are written
 	 */
-	public function render(array $generations, PosterStyle $style, float $radius, bool $half, array &$defs, bool $blanks = false): string
+	public function render(
+		array $generations,
+		PosterStyle $style,
+		float $radius,
+		bool $half,
+		array &$defs,
+		LabelOptions $labels = new LabelOptions(),
+	): string
 	{
 		$edges = $this->edges(count($generations) - 1, $radius);
 		$stroke = min(.5, $edges[1] / self::CentreWeight * .012);
@@ -60,11 +67,11 @@ final readonly class PosterFan
 				}
 
 				$out .= $this->segment($person, $style, $sector, $g, $i, $stroke)
-					. $this->label($person, $g, $i, [$edges[$g], $edges[$g + 1], $a0, $a1], $defs, $blanks);
+					. $this->label($person, $g, $i, [$edges[$g], $edges[$g + 1], $a0, $a1], $defs, $labels);
 			}
 		}
 
-		return $this->root($generations[0][0], $style, $edges[1], $half, $blanks) . $out;
+		return $this->root($generations[0][0], $style, $edges[1], $half, $labels) . $out;
 	}
 
 	/**
@@ -87,11 +94,11 @@ final readonly class PosterFan
 		return $edges;
 	}
 
-	private function root(?string $slug, PosterStyle $style, float $r, bool $half, bool $blanks): string
+	private function root(?string $slug, PosterStyle $style, float $r, bool $half, LabelOptions $labels): string
 	{
 		$person = $this->repository->person($slug);
-		$name = $person->name ?? '';
-		$years = $this->years->format($person->y ?? '', $blanks);
+		$name = $labels->name($person->name ?? '');
+		$years = $this->years->format($person->y ?? '', $labels->blanks);
 
 		if ($half) {
 			$shape = sprintf('<path d="M%.1f,0 A%.1f,%.1f 0 0 1 %.1f,0 Z" fill="%s"/>', -$r, $r, $r, $r, $style->accent());
@@ -121,17 +128,17 @@ final readonly class PosterFan
 	 * @param array{float, float, float, float} $ring the inner and outer radius and the start and end angle
 	 * @param list<string> $defs
 	 */
-	private function label(Person $person, int $g, int $i, array $ring, array &$defs, bool $blanks): string
+	private function label(Person $person, int $g, int $i, array $ring, array &$defs, LabelOptions $labels): string
 	{
 		[$r0, $r1, $a0, $a1] = $ring;
 		$width = $r1 - $r0;
-		$years = $this->years->format($person->y, $blanks);
+		$years = $this->years->format($person->y, $labels->blanks);
 		$style = $this->people->textClass($person);
 
 		$arcLength = deg2rad($a1 - $a0) * ($r0 + $r1) / 2;
 		if ($g > self::LastArcGeneration || $arcLength < $width * 1.2) {
 			return $this->labels->alongRadius(
-				$person->name,
+				$labels->name($person->name),
 				$years,
 				['pst-t pst-name' . $style, 'pst-t' . $style],
 				$r0,
@@ -149,7 +156,7 @@ final readonly class PosterFan
 		if ($line !== null && $line->root === $person->slug) {
 			$lines[] = [mb_strtoupper($line->name), $name * .6, 'pst-t pst-line'];
 		}
-		$lines[] = [$person->name, $name, 'pst-t pst-name' . $style];
+		$lines[] = [$labels->name($person->name), $name, 'pst-t pst-name' . $style];
 		if ($years !== '') {
 			$lines[] = [$years, $name * .78, 'pst-t' . $style];
 		}

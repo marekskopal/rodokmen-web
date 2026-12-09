@@ -61,7 +61,7 @@ final readonly class PosterPaintedTree
 		float $maxFont,
 		bool $cornerLeft = false,
 		array $descendants = [],
-		bool $blanks = false,
+		LabelOptions $labels = new LabelOptions(),
 	): string
 	{
 		$random = self::random($generations);
@@ -92,7 +92,7 @@ final readonly class PosterPaintedTree
 			if ($row === []) {
 				continue;
 			}
-			$text = $this->fit($row, $style, $maxFont, $blanks);
+			$text = $this->fit($row, $style, $maxFont, $labels);
 			$leaf = min($unit * .2, $row[0]->w * .5);
 			foreach ($row as $node) {
 				$chance = $random->fork(sprintf('%d.%d', $g, $node->i));
@@ -110,7 +110,7 @@ final readonly class PosterPaintedTree
 			}
 		}
 
-		$plaques .= $this->descendantPlaques($below, $style, $maxFont, $random, $blanks);
+		$plaques .= $this->descendantPlaques($below, $style, $maxFont, $random, $labels);
 
 		// Thin wood first, so that the thicker limb covers the joint.
 		usort($wood, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
@@ -176,14 +176,14 @@ final readonly class PosterPaintedTree
 	 *
 	 * @param list<PaintedNode> $below
 	 */
-	private function descendantPlaques(array $below, PosterStyle $style, float $maxFont, PosterRandom $random, bool $blanks): string
+	private function descendantPlaques(array $below, PosterStyle $style, float $maxFont, PosterRandom $random, LabelOptions $labels): string
 	{
 		if ($below === []) {
 			return '';
 		}
 
 		// Their plaques are like the person's: a ribbon, or an oval where the person has one.
-		$text = $this->fit($below, $style, $maxFont, $blanks);
+		$text = $this->fit($below, $style, $maxFont, $labels);
 		$out = '';
 		foreach ($below as $node) {
 			$out .= $this->plaque($node, $style, $random->fork(sprintf('descendant%d', -$node->i)))
@@ -198,14 +198,14 @@ final readonly class PosterPaintedTree
 	 *
 	 * @param non-empty-list<PaintedNode> $nodes
 	 */
-	private function fit(array $nodes, PosterStyle $style, float $maxFont, bool $blanks): BoxText
+	private function fit(array $nodes, PosterStyle $style, float $maxFont, LabelOptions $labels): BoxText
 	{
 		[$w, $h] = [$nodes[0]->w, $nodes[0]->h];
 		$people = array_map(static fn (PaintedNode $node): Person => $node->person, $nodes);
 
 		return $nodes[0]->ribbon
-			? $this->text->fit($people, $w * self::TextWidth, $h * self::RibbonTextHeight, $maxFont, $blanks)
-			: $this->ovalText->fit($people, $style, $w, $h, $maxFont, self::OvalTextWidth, self::OvalTextHeight, $blanks);
+			? $this->text->fit($people, $w * self::TextWidth, $h * self::RibbonTextHeight, $maxFont, $labels)
+			: $this->ovalText->fit($people, $style, $w, $h, $maxFont, self::OvalTextWidth, self::OvalTextHeight, $labels);
 	}
 
 	/**

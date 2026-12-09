@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Rodokmen\Site\Tests\View\Poster;
 
 use PHPUnit\Framework\TestCase;
+use Rodokmen\Site\View\Poster\LabelOptions;
 use Rodokmen\Site\View\Poster\Orientation;
 use Rodokmen\Site\View\Poster\PaperFormat;
 use Rodokmen\Site\View\Poster\PosterLayout;
@@ -53,6 +54,19 @@ final class PosterOptionsTest extends TestCase
 		self::assertStringContainsString('dopsat=1', $options->query(false));
 		self::assertTrue($options->withDepth(3)->blanks);
 		self::assertStringNotContainsString('dopsat', PosterOptions::fromQuery([], 7)->query(false));
+	}
+
+	public function testHiddenUncertainReadingsTravelInTheQuery(): void
+	{
+		self::assertFalse(PosterOptions::fromQuery([], 7)->hideUncertain, 'off by default');
+		self::assertFalse(PosterOptions::fromQuery([], 7)->labels()->hideUncertain);
+
+		$options = PosterOptions::fromQuery(['bez-otazniku' => '1', 'dopsat' => '1'], 7);
+
+		self::assertTrue($options->withDepth(3)->hideUncertain);
+		self::assertEquals(new LabelOptions(true, true), $options->labels());
+		self::assertStringContainsString('bez-otazniku=1', $options->query(false));
+		self::assertStringNotContainsString('bez-otazniku', PosterOptions::fromQuery([], 7)->query(false));
 	}
 
 	public function testReadsTheTreeLayouts(): void

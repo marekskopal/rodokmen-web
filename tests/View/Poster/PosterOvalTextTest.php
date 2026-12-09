@@ -17,6 +17,7 @@ use Rodokmen\Site\View\FanGeometry;
 use Rodokmen\Site\View\FanLabels;
 use Rodokmen\Site\View\FanYears;
 use Rodokmen\Site\View\Poster\BoxText;
+use Rodokmen\Site\View\Poster\LabelOptions;
 use Rodokmen\Site\View\Poster\PosterBoxText;
 use Rodokmen\Site\View\Poster\PosterOvalText;
 use Rodokmen\Site\View\Poster\PosterPeople;
@@ -131,7 +132,7 @@ final class PosterOvalTextTest extends TestCase
 
 	public function testWithBlanksNotesStayWithTheName(): void
 	{
-		$text = new BoxText(10.0, true, false, true, true);
+		$text = new BoxText(10.0, true, false, true, new LabelOptions(blanks: true));
 		$lines = static fn (string $svg): array => preg_match_all('/<tspan x="0" y="[^"]+">([^<]+)</', $svg, $m) > 0 ? $m[1] : [];
 		$base = $this->person('antonin-novak-2024');
 

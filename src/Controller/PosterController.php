@@ -43,7 +43,8 @@ final readonly class PosterController
 	/**
 	 * ?rozvrzeni=vejir|pulvejir|strom|strom-vpravo|maleny-strom, ?format=a4…a0, ?orientace=na-sirku|na-vysku, ?generace=N,
 	 * ?styl=jednoduchy|historicky, ?nadpis=…, ?potomci=<slug> (painted tree, PosterOptions::$descendant), ?casti=1 with the placements (PosterParts::Places)
-	 * and the ticked parts (PosterParts::Names), ?dopsat=1 (unknown years as room to write them in, PosterOptions::$blanks)
+	 * and the ticked parts (PosterParts::Names), ?dopsat=1 (unknown years as room to write them in, PosterOptions::$blanks),
+	 * ?bez-otazniku=1 (names without "(?)", PosterOptions::$hideUncertain)
 	 *
 	 * @param array<string, string> $args
 	 */

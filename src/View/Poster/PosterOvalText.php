@@ -51,17 +51,17 @@ final readonly class PosterOvalText
 		float $maxFont,
 		float $insideWidth,
 		float $insideHeight,
-		bool $blanks = false,
+		LabelOptions $labels = new LabelOptions(),
 	): BoxText
 	{
 		// The half-axes of the ellipse the text keeps within.
 		[$rx, $ry] = [$width * $insideWidth / 2, $height * $insideHeight / 2];
 		$extents = array_map(
-			fn (array $layout): array => $this->extents($people, new BoxText(1.0, $layout[0], false, $layout[1], $blanks), $style),
+			fn (array $layout): array => $this->extents($people, new BoxText(1.0, $layout[0], false, $layout[1], $labels), $style),
 			self::Layouts,
 		);
-		$across = $this->best($extents, $rx, $ry, false, $maxFont, $blanks);
-		$along = $this->best($extents, $ry, $rx, true, $maxFont, $blanks);
+		$across = $this->best($extents, $rx, $ry, false, $maxFont, $labels);
+		$along = $this->best($extents, $ry, $rx, true, $maxFont, $labels);
 
 		return $along->size > $across->size * PosterBoxText::AlongBonus ? $along : $across;
 	}
@@ -96,9 +96,9 @@ final readonly class PosterOvalText
 	 *
 	 * @param list<list<array{float, float}>> $extents everybody's lines in each of the Layouts, from extents()
 	 */
-	private function best(array $extents, float $along, float $across, bool $turned, float $maxFont, bool $blanks): BoxText
+	private function best(array $extents, float $along, float $across, bool $turned, float $maxFont, LabelOptions $labels): BoxText
 	{
-		$best = new BoxText(0.0, false, $turned, blanks: $blanks);
+		$best = new BoxText(0.0, false, $turned, labels: $labels);
 		foreach (self::Layouts as $i => [$twoLines, $split]) {
 			// The farthest corner of anybody's lines, in shares of the rim (squared).
 			$farthest = 0.0;
@@ -107,7 +107,7 @@ final readonly class PosterOvalText
 			}
 			$size = min($maxFont, 1 / sqrt(max(1e-9, $farthest)));
 			if ($size > $best->size * self::MoreLines) {
-				$best = new BoxText($size, $twoLines, $turned, $split, $blanks);
+				$best = new BoxText($size, $twoLines, $turned, $split, $labels);
 			}
 		}
 
@@ -127,7 +127,7 @@ final readonly class PosterOvalText
 		foreach ($people as $person) {
 			$split = $this->lines($person, $text);
 			$lines = $split === null
-				? $this->box->extents($person, $text->twoLines, $text->blanks)
+				? $this->box->extents($person, $text->twoLines, $text->labels)
 				: array_map(static fn (array $line): array => [$line[0], $line[2], $line[4]], $split);
 			// Uncertain and unknown ancestors are written in italics (PosterPeople::textClass()).
 			$italic = $this->people->textClass($person) !== '';
@@ -150,16 +150,16 @@ final readonly class PosterOvalText
 	{
 		// Notes in parentheses after the name ("(?)") go to the line of the years, where they take less room
 		// (with blanks they stay with the name, see below).
-		preg_match('/^(.*?)((?:\s*\([^)]*\))*)$/u', trim($person->name), $note);
+		preg_match('/^(.*?)((?:\s*\([^)]*\))*)$/u', trim($text->labels->name($person->name)), $note);
 		[$name, $notes] = [trim($note[1] ?? ''), trim($note[2] ?? '')];
 		// Before the birth surname ("Marie Nováková / roz. Malá"), else before the last word ("Jan / Novák").
 		if (!$text->split || preg_match('/^(.+?)\s+(roz\.\s+.+|\S+)$/u', $name, $m) !== 1) {
 			return null;
 		}
 
-		$years = $this->years->format($person->y, $text->blanks);
+		$years = $this->years->format($person->y, $text->labels->blanks);
 		$last = $m[2];
-		if ($text->blanks && $notes !== '') {
+		if ($text->labels->blanks && $notes !== '') {
 			// Next to the room for a year ("1782– (?)") a note would read as the year to write in: it stays with the name.
 			[$last, $notes] = [$last . ' ' . $notes, ''];
 		}
