@@ -12,6 +12,10 @@ number changes only when old clients or servers could not read it – see *Bundl
 
 ### Website
 
+- **Statistics of the family** (`/statistiky`, in the menu and linked from the totals on the home page): how
+  complete the research is in every generation – how many of the 2ⁿ ancestors are known, split by how they are
+  documented –, age at death by the century of birth, age at the first marriage of men and women, the number of
+  known children per family, the most common given names by century and the trades found in the facts.
 - **Poster with room for the missing years:** a note after a name split over two lines ("(?)") stays on the line
   of the surname instead of going next to the empty room for a year, where it read as the year to write in.
 - **Poster without question marks:** a new checkbox *Jména bez otazníků „(?)“* leaves the marks of an uncertain

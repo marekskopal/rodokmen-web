@@ -48,6 +48,7 @@ $mother = $repo->person($home->mother);
     <div><strong><?= $stats->records ?></strong><span>zápisů z matrik</span></div>
     <div><strong><?= $stats->generations ?></strong><span>generací</span></div>
 </section>
+<p class="stats-more"><a href="/statistiky">Další statistiky rodu →</a></p>
 
 <?php if ($news !== null): $newsPeople = $news->persons(); $newsUnseen = $news->entry->id > $newsSeen; ?>
 <section class="section home-news<?= $newsUnseen ? ' news-unseen' : '' ?>" aria-labelledby="home-news-title">

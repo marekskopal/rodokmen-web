@@ -95,6 +95,29 @@ final class ModelTest extends TestCase
 		yield 'only the death, without a dash' => ['† 1801', null];
 	}
 
+	#[DataProvider('deathYears')]
+	public function testDeathYear(string $y, ?int $expected): void
+	{
+		$person = Person::fromReader(ArrayReader::of(['k' => 2, 'slug' => 'otec', 'name' => 'Otec', 'y' => $y]));
+
+		self::assertSame($expected, $person->deathYear());
+	}
+
+	/** @return iterable<string, array{string, int|null}> */
+	public static function deathYears(): iterable
+	{
+		yield 'lifespan' => ['1746 – 1801', 1801];
+		yield 'hyphen' => ['1746 - 1801', 1801];
+		yield 'no spaces' => ['1890–1944', 1944];
+		yield 'approximate' => ['asi 1720–1785', 1785];
+		yield 'before' => ['1680 – před 1740', 1740];
+		yield 'only the death' => ['† 1801', 1801];
+		yield 'living' => ['1990 – ?', null];
+		yield 'only the birth' => ['* 1895', null];
+		yield 'a year' => ['1993', null];
+		yield 'nothing' => ['', null];
+	}
+
 	#[DataProvider('shortRelations')]
 	public function testShortRelDropsTheChainOfPra(string $rel, string $expected): void
 	{

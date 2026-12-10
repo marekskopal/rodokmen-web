@@ -604,6 +604,35 @@ a.pcard:hover { transform: translateY(-1px); border-color: var(--c); box-shadow:
 .poster-a0-portrait { page: poster-a0-portrait; } @page poster-a0-portrait { size: 841mm 1189mm; margin: 0; }
 .poster-a0-landscape { page: poster-a0-landscape; } @page poster-a0-landscape { size: 1189mm 841mm; margin: 0; }
 
+/* Statistics (/statistiky): inline SVG charts coloured only from here, so they follow the theme */
+.stats-section > p { max-width: 46rem; color: var(--ink-2); }
+.chart-wrap { overflow-x: auto; margin: 12px 0 4px; }
+.chart { display: block; width: 100%; max-width: 640px; min-width: 480px; height: auto; font: 13px var(--sans); }
+.chart-label { fill: var(--ink-2); }
+.chart-value, .chart-tick { fill: var(--muted); font-size: 12px; }
+.chart-axis { stroke: var(--rule); stroke-width: 1; }
+.chart-bar { fill: color-mix(in srgb, var(--focus) 75%, var(--card)); }
+.chart-box rect { fill: color-mix(in srgb, var(--box) 30%, var(--card)); stroke: var(--box); stroke-width: 1.2; }
+.chart-whisker { stroke: var(--box); stroke-width: 1.2; }
+.chart-median { stroke: var(--ink); stroke-width: 2.5; }
+.sx-all { --box: var(--focus); }
+.sx-m { --box: var(--chart-men); }
+.sx-f { --box: var(--chart-women); }
+:root { --chart-men: #2f6f9f; --chart-women: #b0475a; --chart-mh: var(--muted); }
+.st-doc { fill: var(--doc); background: var(--doc); }
+.st-prob { fill: var(--prob); background: var(--prob); }
+.st-fam { fill: var(--fam); background: var(--fam); }
+.st-mh { fill: var(--chart-mh); background: var(--chart-mh); }
+.st-unk { fill: color-mix(in srgb, var(--ink-2) 35%, var(--card)); background: color-mix(in srgb, var(--ink-2) 35%, var(--card)); }
+.st-missing { fill: color-mix(in srgb, var(--rule) 55%, var(--card)); background: color-mix(in srgb, var(--rule) 55%, var(--card)); }
+.chart-key { display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 6px; vertical-align: -2px; }
+.chart-key.sx-m, .chart-key.sx-f { background: var(--box); }
+.chart-key.st-missing { box-shadow: inset 0 0 0 1px var(--rule); }
+.stats-names td { vertical-align: top; }
+.stats-more { margin-top: 10px; text-align: right; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --chart-men: #7fb2dd; --chart-women: #e08a9a; } }
+:root[data-theme="dark"] { --chart-men: #7fb2dd; --chart-women: #e08a9a; }
+
 /* Print (and "Save as PDF"): light colours, no navigation or controls, no page break inside a card */
 @page { margin: 16mm 14mm; }
 @media print {
@@ -626,6 +655,17 @@ a.pcard:hover { transform: translateY(-1px); border-color: var(--c); box-shadow:
     .poster-preview { padding: 0; background: none; border: 0; border-radius: 0; }
     .poster-sheet { max-width: none; margin: 0; }
     .poster-sheet svg { width: var(--w); height: var(--h); box-shadow: none; }
+    /* The evidence colours are all black in print: shades of grey keep the parts of the chart apart. */
+    .chart-wrap { overflow: visible; }
+    .chart { min-width: 0; }
+    .stats-section { break-inside: avoid; }
+    .st-doc { fill: #222; background: #222; }
+    .st-prob { fill: #666; background: #666; }
+    .st-fam { fill: #999; background: #999; }
+    .st-mh { fill: #bbb; background: #bbb; }
+    .st-unk { fill: #ddd; background: #ddd; }
+    .st-missing { fill: #fff; background: #fff; stroke: #bbb; box-shadow: inset 0 0 0 1px #bbb; }
+    :root, :root[data-theme], :root:not([data-theme="light"]) { --chart-men: #333; --chart-women: #888; }
 }
 
 /* Share links: the form of a new link and the list (/sdileni) */

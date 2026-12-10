@@ -38,6 +38,10 @@ The user interface is in Czech, like the skill.
 - **Generations**, **map** of places (Leaflet, bundled; map tiles from OpenStreetMap) with a time slider by century
   or decade and the family's moves from the parents' birthplace to the child's, **register entries**, **photos and documents**, **stories**,
   **research log**, **open questions** and **search**.
+- **Statistics** (`/statistiky`): how complete the research is in every generation (how many of the 2ⁿ ancestors
+  are known and how they are documented), age at death by century, age at the first marriage of men and women,
+  children per family, the most common given names and trades – charts drawn as inline SVG on the server, in the
+  light and dark theme.
 - **GEDCOM export** of the whole tree (GEDCOM 5.5.1) with the register entries as sources, for other genealogy
   software.
 - **Ancestor poster** for printing or a print shop: a person's ancestors as a fan, a half fan, a tree or a painted tree on one sheet from A4

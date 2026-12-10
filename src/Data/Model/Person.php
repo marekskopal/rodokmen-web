@@ -109,6 +109,22 @@ final readonly class Person
 		return str_contains($birth, '†') ? null : Year::first($birth);
 	}
 
+	/**
+	 * Year of death from the lifespan ("1746 – 1801", "† 1801", "1680 – před 1740"), or null for a living or unknown
+	 * death ("1990 – ?", "* 1895").
+	 */
+	public function deathYear(): ?int
+	{
+		$span = preg_split('/–|\s-\s/u', $this->y, 2);
+		if ($span !== false && isset($span[1])) {
+			return Year::first($span[1]);
+		}
+
+		$at = mb_strpos($this->y, '†');
+
+		return $at === false ? null : Year::first(mb_substr($this->y, $at));
+	}
+
 	/** @return list<Side> */
 	public function siblings(): array
 	{

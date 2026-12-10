@@ -8,6 +8,7 @@ const pages = [
 	['/vejir', 'fan chart'],
 	['/predci/marek-skopal/plakat', 'ancestor poster'],
 	['/generace', 'generations'],
+	['/statistiky', 'statistics'],
 	['/mapa', 'map'],
 	['/zapisy', 'register entries'],
 	['/dokumenty', 'photos and documents'],
