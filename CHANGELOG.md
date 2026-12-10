@@ -10,10 +10,22 @@ number changes only when old clients or servers could not read it – see *Bundl
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-10
+
+A fix of the person cards' colours broken in 1.8.0.
+
+**Upgrading.** Docker: `docker compose pull && docker compose up -d`. Apache: `composer install --no-dev` and
+`pnpm install --frozen-lockfile --prod && pnpm build` as after every update. Installed `rodokmen-sync` 1.3.0 keeps
+working.
+
 ### Website
 
 - **Person cards in their own colours again:** since 1.8.0 the colours of the statistics charts also painted the
   cards of the ancestors and of the family tree in the colour of how each person is documented.
+
+### Bundle format
+
+- Unchanged: format 1.
 
 ## [1.8.0] - 2026-12-10
 
@@ -476,7 +488,8 @@ The first release.
 - Format 1 (`manifest.json` with the SHA-256 and size of every file; `site.json`, `md/*.md`, `img/*.jpg`,
   `full/*.jpg`).
 
-[Unreleased]: https://github.com/marekskopal/rodokmen-web/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/marekskopal/rodokmen-web/compare/v1.8.1...HEAD
+[1.8.1]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.8.1
 [1.8.0]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.8.0
 [1.7.0]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.7.0
 [1.6.0]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.6.0
