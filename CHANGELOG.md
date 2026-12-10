@@ -10,6 +10,14 @@ number changes only when old clients or servers could not read it – see *Bundl
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-10
+
+Statistics of the family, and posters that read better where years are missing or names uncertain.
+
+**Upgrading.** Docker: `docker compose pull && docker compose up -d`. Apache: `composer install --no-dev` and
+`pnpm install --frozen-lockfile --prod && pnpm build` as after every update. Installed `rodokmen-sync` 1.3.0 keeps
+working.
+
 ### Website
 
 - **Statistics of the family** (`/statistiky`, in the menu and linked from the totals on the home page): how
@@ -20,6 +28,10 @@ number changes only when old clients or servers could not read it – see *Bundl
   of the surname instead of going next to the empty room for a year, where it read as the year to write in.
 - **Poster without question marks:** a new checkbox *Jména bez otazníků „(?)“* leaves the marks of an uncertain
   reading out of the names on the poster; off by default.
+
+### Bundle format
+
+- Unchanged: format 1.
 
 ## [1.7.0] - 2026-12-08
 
@@ -459,7 +471,8 @@ The first release.
 - Format 1 (`manifest.json` with the SHA-256 and size of every file; `site.json`, `md/*.md`, `img/*.jpg`,
   `full/*.jpg`).
 
-[Unreleased]: https://github.com/marekskopal/rodokmen-web/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/marekskopal/rodokmen-web/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.8.0
 [1.7.0]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.7.0
 [1.6.0]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.6.0
 [1.5.0]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.5.0
