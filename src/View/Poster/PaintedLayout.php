@@ -51,10 +51,17 @@ final readonly class PaintedLayout
 	/** Largest plaque width relative to the whole width. */
 	private const MaxShare = .3;
 
-	/** The person of the poster stands between these shares of the width from the left. */
+	/**
+	 * The person of the poster stands between these shares of the width from the left with the corner kept free on
+	 * the right (PaintedCorners), so that the mound fits under the trunk and keeps off the corner; mirrored with the
+	 * corner on the left, between the inner bounds with both.
+	 */
 	private const RootLeft = .2;
 
 	private const RootRight = .55;
+
+	/** How much wider one side of a lopsided tree may be spaced than the other to reach its edge (columns()). */
+	private const MaxStretch = 2.0;
 
 	/** How far a plaque may sit off its row, in rows. */
 	private const RowJitter = .08;
@@ -64,7 +71,7 @@ final readonly class PaintedLayout
 	}
 
 	/**
-	 * Room for the legend: width and height of the free corner beside the mound, bottom right.
+	 * Room for the legend or the heading: width and height of each free corner beside the mound (PaintedCorners).
 	 *
 	 * @param int $descendants how many descendants stand on the trunk below the person
 	 * @return array{float, float}
@@ -157,14 +164,22 @@ final readonly class PaintedLayout
 	 *
 	 * @param array<int, array<int, ?Person>> $places
 	 * @param int $descendants how many descendants stand on the trunk below the person (descendants())
+	 * @param PaintedCorners $corners the bottom corners kept free, which bound where the person stands
 	 * @return array<int, array<int, PaintedNode>>
 	 */
-	public function nodes(array $places, float $width, float $height, PosterRandom $random, int $descendants = 0): array
+	public function nodes(
+		array $places,
+		float $width,
+		float $height,
+		PosterRandom $random,
+		int $descendants = 0,
+		PaintedCorners $corners = new PaintedCorners(),
+	): array
 	{
 		$unit = $this->unit(count($places), $height, $descendants);
 		$all = max(1, $this->count($places, 0, 0));
 		$nodes = [];
-		$columns = $this->columns($places, $width);
+		$columns = $this->columns($places, $width, $corners);
 		foreach ($columns as $g => $row) {
 			$slot = $this->slot($row, $width);
 			[$w, $h, $ribbon] = $this->plaqueSize($slot, $width, $unit);
@@ -212,26 +227,40 @@ final readonly class PaintedLayout
 
 	/**
 	 * Where every known ancestor stands across the width: the tree as PaintedSpread packs it, stretched over the
-	 * whole width. The person stays between RootLeft and RootRight of the width, so that the mound fits under
-	 * the trunk and keeps off the legend; what room is left goes evenly to both sides.
+	 * whole width. The person stays between RootLeft and RootRight of the width (mirrored for the corners kept
+	 * free), so that the mound fits under the trunk and keeps off the corners. A lopsided tree (one parent's line
+	 * known much further) would then leave the room beside its narrower side empty: each side of the person is
+	 * stretched to its own edge instead, the ancestors left of the person to the left one and those right of them
+	 * to the right one (mostly the father's and the mother's, but a lone parent's tree spans both), the wider
+	 * spacing at most MaxStretch times the other's.
 	 *
 	 * @param array<int, array<int, ?Person>> $places
 	 * @return array<int, array<int, float>> generation → index → x, both in rising order
 	 */
-	private function columns(array $places, float $width): array
+	private function columns(array $places, float $width, PaintedCorners $corners): array
 	{
 		[$positions, $left, $right] = $this->spread->spread($places);
-		$scale = min($width / ($right - $left), self::RootRight * $width / -$left, (1 - self::RootLeft) * $width / $right);
+		$lowest = $corners->left ? 1 - self::RootRight : self::RootLeft;
+		$highest = $corners->right ? self::RootRight : 1 - self::RootLeft;
+		$scale = min($width / ($right - $left), $highest * $width / -$left, (1 - $lowest) * $width / $right);
 		$free = $width - ($right - $left) * $scale;
 		$root = max(
-			max(-$left * $scale, self::RootLeft * $width),
-			min(-$left * $scale + $free / 2, $width - $right * $scale, self::RootRight * $width),
+			max(-$left * $scale, $lowest * $width),
+			min(-$left * $scale + $free / 2, $width - $right * $scale, $highest * $width),
 		);
+
+		// Never past an edge: a side that cannot have the whole scale keeps what fits.
+		$fill = [min($scale, $root / -$left), min($scale, ($width - $root) / $right)];
+		$reach = [$root / -$left, ($width - $root) / $right];
+		$scales = [
+			min($reach[0], max($fill[0], $fill[1] * self::MaxStretch)),
+			min($reach[1], max($fill[1], $fill[0] * self::MaxStretch)),
+		];
 
 		$columns = [];
 		foreach ($positions as $g => $row) {
 			foreach ($row as $i => $x) {
-				$columns[$g][$i] = $root + $x * $scale;
+				$columns[$g][$i] = $root + $x * $scales[$x < 0 ? 0 : 1];
 			}
 		}
 

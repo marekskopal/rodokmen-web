@@ -65,6 +65,27 @@ test('the heading and the footer can be moved or left out, with their parts', as
 	await expect(page.getByRole('link', { name: 'Stáhnout SVG' })).toHaveAttribute('href', /casti=1&nadpis-zobrazit=vpravo&paticka-zobrazit=vypnuto&nadpis-generace=1&paticka-nazev=1&paticka-datum=1&paticka-legenda=1$/);
 });
 
+test('the heading can go bottom left, leaving the footer the right side', async ({ page }) => {
+	await openPoster(page);
+	const sheet = page.locator('.poster-sheet svg');
+	const heading = page.locator('select[name="nadpis-zobrazit"]');
+	const footer = page.locator('select[name="paticka-zobrazit"]');
+	await footer.selectOption('vlevo');
+	await expect(sheet.locator('.pst-muted').first()).toHaveAttribute('text-anchor', 'start');
+
+	await heading.selectOption('vlevo-dole');
+	await expect(footer).toHaveValue('vpravo');
+	await expect(footer.locator('option')).toHaveText(['vypnuto', 'vpravo']);
+	await expect(sheet.locator('.pst-muted').first()).toHaveAttribute('text-anchor', 'end');
+	expect(Number(await sheet.locator('.pst-title').getAttribute('y'))).toBeGreaterThan(594 / 2);
+
+	// The half fan stands on the whole bottom edge: the heading goes top left there.
+	await page.getByLabel('Rozvržení').selectOption('pulvejir');
+	await expect(heading).toHaveValue('vlevo');
+	await expect(heading.locator('option[value="vlevo-dole"]')).toHaveCount(0);
+	await expect(footer.locator('option')).toHaveText(['vypnuto', 'vlevo', 'vpravo']);
+});
+
 test('the painted tree adds the descendants down to the home person on its trunk', async ({ page }) => {
 	await page.goto('/predci/pavel-skopal-1952/plakat');
 	const sheet = page.locator('.poster-sheet svg');

@@ -24,6 +24,15 @@ enum PosterLayout: string
 		};
 	}
 
+	/**
+	 * Whether the chart leaves a corner bottom left for the heading beside the one of the footer: not the half fan,
+	 * which stands on the whole bottom edge, nor the tree from left to right, whose person takes the left side.
+	 */
+	public function hasBottomCorners(): bool
+	{
+		return $this !== self::HalfFan && $this !== self::TreeRight;
+	}
+
 	public function isFan(): bool
 	{
 		return $this === self::Fan || $this === self::HalfFan;

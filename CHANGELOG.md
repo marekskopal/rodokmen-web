@@ -10,6 +10,16 @@ number changes only when old clients or servers could not read it – see *Bundl
 
 ## [Unreleased]
 
+### Website
+
+- **Poster heading bottom left:** the heading of the poster can now also go to the bottom left corner (*vlevo dole*;
+  the old places are now called *vlevo nahoře* and *vpravo nahoře*), on the fan, the tree and the painted tree; the
+  footer then goes to the right. The half fan and the tree from left to right have no free corner there and keep
+  the heading at the top.
+- **Painted tree without an empty side:** when one parent's ancestors are known much further back than the other's,
+  the tree no longer leaves room empty beside the shorter side – each side now reaches its own edge of the sheet.
+- **Fan poster:** the heading in a corner beside the 360° fan keeps clear of its outermost generation.
+
 ## [1.8.1] - 2026-12-10
 
 A fix of the person cards' colours broken in 1.8.0.

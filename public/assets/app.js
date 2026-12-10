@@ -81,9 +81,14 @@
                     $$('[data-live]').forEach((el) => {
                         const fresh = $(`[data-live="${el.dataset.live}"]`, next);
                         if (!fresh) return;
+                        // A control swapped in place of the focused one gets the focus back (keyboard users).
+                        const active = document.activeElement;
+                        const focused = active && active !== el && el.contains(active) && active.name ? active.name : null;
                         Array.from(el.attributes).forEach((a) => { if (!fresh.hasAttribute(a.name) && a.name !== 'aria-busy') el.removeAttribute(a.name); });
                         Array.from(fresh.attributes).forEach((a) => el.setAttribute(a.name, a.value));
                         el.innerHTML = fresh.innerHTML;
+                        const again = focused ? $$('[name]', el).find((control) => control.name === focused) : null;
+                        if (again) again.focus();
                     });
                     history.replaceState(history.state, '', url);
                     document.dispatchEvent(new CustomEvent('rk:live'));

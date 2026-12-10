@@ -40,7 +40,7 @@ $expires = $guest?->share->expires;
         <link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.css?v=1.9.4">
         <script src="/assets/vendor/leaflet/leaflet.js?v=1.9.4" defer></script>
     <?php endif ?>
-    <script src="/assets/app.js?v=14" defer></script>
+    <script src="/assets/app.js?v=15" defer></script>
     <script src="/assets/viewer.js?v=1" defer></script>
     <script src="/assets/theme.js?v=1"></script>
 </head>

@@ -10,10 +10,13 @@ use Rodokmen\Site\Data\Repository;
 use Rodokmen\Site\Data\SiteDataLoader;
 use Rodokmen\Site\Tests\Support\DemoFamily;
 use Rodokmen\Site\Tests\Support\Fixture;
+use Rodokmen\Site\View\Poster\PaintedCorners;
 use Rodokmen\Site\View\Poster\PaintedLayout;
+use Rodokmen\Site\View\Poster\PaintedNode;
 use Rodokmen\Site\View\Poster\PaintedSpread;
 use Rodokmen\Site\View\Poster\PosterPeople;
 use Rodokmen\Site\View\Poster\PosterRandom;
+use const INF;
 
 /** Across the width, the painted tree keeps places only for the ancestors who are known. */
 final class PaintedSpreadTest extends TestCase
@@ -94,6 +97,80 @@ final class PaintedSpreadTest extends TestCase
 		// On the grid of a full tree its place would be 800 / 128 wide.
 		self::assertGreaterThan(800 / 12, $nodes[7][0]->w);
 		self::assertTrue($nodes[7][0]->ribbon);
+	}
+
+	public function testALopsidedTreeReachesBothEdges(): void
+	{
+		// The father's ancestors known six generations back, the mother's only to her parents.
+		$places = $this->lopsided();
+		$nodes = new PaintedLayout(new PaintedSpread())->nodes($places, 1000, 600, new PosterRandom('lopsided'));
+		[$left, $right] = $this->edges($nodes);
+
+		self::assertLessThan(20, $left);
+		self::assertGreaterThan(960, $right, 'no empty room beside the mother\'s side');
+		self::assertLessThanOrEqual(550, $nodes[0][0]->x, 'the person still leaves the corner of the footer free');
+		$this->assertInOrder($nodes);
+	}
+
+	public function testThePersonStandsBetweenTheCornersKeptFree(): void
+	{
+		$layout = new PaintedLayout(new PaintedSpread());
+		$both = $layout->nodes($this->lopsided(), 1000, 600, new PosterRandom('both'), 0, new PaintedCorners(true, true));
+		self::assertEqualsWithDelta(500, $both[0][0]->x, 50.001, 'the mound fits between the heading and the footer');
+		$this->assertInOrder($both);
+
+		$left = $layout->nodes($this->lopsided(), 1000, 600, new PosterRandom('left'), 0, new PaintedCorners(true, false));
+		self::assertGreaterThanOrEqual(450, $left[0][0]->x, 'the corner of the footer on the left');
+	}
+
+	/** @return array<int, array<int, ?Person>> */
+	private function lopsided(): array
+	{
+		$someone = $this->someone();
+		$places = [];
+		for ($g = 0; $g <= 6; $g++) {
+			$n = 2 ** $g;
+			for ($i = 0; $i < $n; $i++) {
+				$places[$g][$i] = $g === 0 || $i < $n / 2 || $g <= 2 ? $someone : null;
+			}
+		}
+
+		return $places;
+	}
+
+	/**
+	 * @param array<int, array<int, PaintedNode>> $nodes
+	 * @return array{float, float} the left and right edge of the plaques
+	 */
+	private function edges(array $nodes): array
+	{
+		$left = INF;
+		$right = -INF;
+		foreach ($nodes as $row) {
+			foreach ($row as $node) {
+				$left = min($left, $node->x - $node->w / 2);
+				$right = max($right, $node->x + $node->w / 2);
+			}
+		}
+
+		return [$left, $right];
+	}
+
+	/**
+	 * Every generation from left to right, its plaques apart.
+	 *
+	 * @param array<int, array<int, PaintedNode>> $nodes
+	 */
+	private function assertInOrder(array $nodes): void
+	{
+		foreach ($nodes as $row) {
+			ksort($row);
+			$previous = null;
+			foreach ($row as $node) {
+				self::assertTrue($previous === null || $node->x - $node->w / 2 >= $previous->x + $previous->w / 2 - 1e-6);
+				$previous = $node;
+			}
+		}
 	}
 
 	/** @return array<int, array<int, ?Person>> places of six generations of the demo family */

@@ -18,7 +18,6 @@ use Rodokmen\Site\View\Poster\Poster;
 use Rodokmen\Site\View\Poster\PosterLayout;
 use Rodokmen\Site\View\Poster\PosterOptions;
 use Rodokmen\Site\View\Poster\PosterParts;
-use Rodokmen\Site\View\Poster\PosterPlacement;
 use Rodokmen\Site\View\Poster\PosterStyle;
 use Rodokmen\Site\View\Poster\PosterTrim;
 
@@ -28,7 +27,8 @@ $fileQuery = $options->query(!$auto);
 parse_str($fileQuery, $fileFields);
 // CMYK is the default for a print shop; RGB when the server cannot convert the colours.
 $defaultColor = $pdfTools->canCmyk() ? PdfColor::Cmyk : PdfColor::Rgb;
-// Where the heading or the footer goes (or nowhere), with the switches of its parts, which count only with it.
+// Where the heading or the footer goes (or nowhere), with the switches of its parts, which count only with it. The
+// places depend on the layout and on each other (PosterParts::places()): both come again with every choice (data-live).
 $partSwitches = static function (string $main, string $label, array $parts) use ($v, $options): string {
     $box = static fn (string $name, string $text): string => sprintf(
         '<label class="filter-check"><input type="checkbox" name="%s" value="1"%s> %s</label>',
@@ -37,16 +37,17 @@ $partSwitches = static function (string $main, string $label, array $parts) use 
         $v->e($text),
     );
     $place = '';
-    foreach (PosterPlacement::cases() as $placement) {
+    $heading = $main === PosterParts::Places[0];
+    foreach ($options->parts->places($main, $options->layout) as $placement) {
         $place .= sprintf(
             '<option value="%s"%s>%s</option>',
             $placement->value,
             $placement === $options->parts->place($main) ? ' selected' : '',
-            $v->e($placement->label()),
+            $v->e($heading ? $placement->headingLabel() : $placement->label()),
         );
     }
 
-    return '<div class="poster-parts" role="group" aria-label="' . $v->e($label) . '">'
+    return '<div class="poster-parts" role="group" aria-label="' . $v->e($label) . '" data-live="' . $v->e($main) . '">'
         . '<label class="poster-place">zobrazit <select name="' . $main . '">' . $place . '</select></label>'
         . '<span class="poster-parts-sub">' . implode('', array_map($box, array_keys($parts), $parts)) . '</span></div>';
 };

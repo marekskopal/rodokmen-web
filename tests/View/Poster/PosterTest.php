@@ -32,6 +32,7 @@ use Rodokmen\Site\View\Poster\Poster;
 use Rodokmen\Site\View\Poster\PosterBorder;
 use Rodokmen\Site\View\Poster\PosterBoxText;
 use Rodokmen\Site\View\Poster\PosterBrush;
+use Rodokmen\Site\View\Poster\PosterCaption;
 use Rodokmen\Site\View\Poster\PosterCropMarks;
 use Rodokmen\Site\View\Poster\PosterDecor;
 use Rodokmen\Site\View\Poster\PosterFan;
@@ -695,8 +696,7 @@ final class PosterTest extends TestCase
 			new PosterDecor($brush),
 			new PosterBorder($brush),
 			new PosterFonts($config),
-			new PosterHeading($repository, new HomePerson($repository, $config)),
-			$title,
+			new PosterCaption(new PosterHeading($repository, new HomePerson($repository, $config)), $title, $view),
 			new PosterTreeBand($tree, $painted, $title),
 			new PosterFooter($repository, $view),
 			new HomePerson($repository, $config),

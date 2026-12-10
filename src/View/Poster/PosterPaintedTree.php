@@ -50,7 +50,7 @@ final readonly class PosterPaintedTree
 
 	/**
 	 * @param non-empty-list<list<?string>> $generations from Repository::ancestorGenerations(), the person first
-	 * @param bool $cornerLeft whether the corner of the legend is bottom left (otherwise bottom right)
+	 * @param PaintedCorners $corners the bottom corners kept free for the legend and the heading
 	 * @param list<Person> $descendants the person's descendants on the trunk below the person, the child first
 	 */
 	public function render(
@@ -59,7 +59,7 @@ final readonly class PosterPaintedTree
 		float $width,
 		float $height,
 		float $maxFont,
-		bool $cornerLeft = false,
+		PaintedCorners $corners = new PaintedCorners(),
 		array $descendants = [],
 		LabelOptions $labels = new LabelOptions(),
 	): string
@@ -67,7 +67,7 @@ final readonly class PosterPaintedTree
 		$random = self::random($generations);
 		$count = count($descendants);
 		$unit = $this->layout->unit(count($generations), $height, $count);
-		$nodes = $this->layout->nodes($this->people->places($generations), $width, $height, $random, $count);
+		$nodes = $this->layout->nodes($this->people->places($generations), $width, $height, $random, $count, $corners);
 		$below = $this->layout->descendants($nodes, $descendants, $unit);
 		[$cornerWidth, $cornerHeight] = $this->layout->corner(count($generations) - 1, $width, $height, $count);
 		$space = new PaintedSpace(
@@ -79,7 +79,7 @@ final readonly class PosterPaintedTree
 			$this->layout->top($height, $unit, $count),
 			$cornerWidth,
 			$cornerHeight,
-			$cornerLeft,
+			$corners,
 		);
 
 		$trunk = $this->layout->trunk($width, $unit);
@@ -114,11 +114,12 @@ final readonly class PosterPaintedTree
 
 		// Thin wood first, so that the thicker limb covers the joint.
 		usort($wood, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
-		// The mound lies under the trunk, as far as it fits on the sheet beside the corner of the legend.
+		// The mound lies under the trunk, as far as it fits on the sheet between the corners kept free.
 		$half = $width * PaintedLayout::GroundWidth;
-		$cx = $cornerLeft
-			? max($cornerWidth + $half, min($width - $half, $nodes[0][0]->x ?? $width / 2))
-			: max($half, min($width - $cornerWidth - $half, $nodes[0][0]->x ?? $width / 2));
+		$cx = max(
+			$half + ($corners->left ? $cornerWidth : 0.0),
+			min($width - $half - ($corners->right ? $cornerWidth : 0.0), $nodes[0][0]->x ?? $width / 2),
+		);
 		$rise = $height * PaintedLayout::GroundHeight * 1.1;
 		$ground = $this->wood->ground($cx, $height, $half, $rise, $style, $random->fork('ground'))
 			// Clear of the trunk; the roots are drawn over the flowers, as if they grew between them.
@@ -142,12 +143,26 @@ final readonly class PosterPaintedTree
 	 *
 	 * @param non-empty-list<list<?string>> $generations from Repository::ancestorGenerations(), the person first
 	 * @param list<Person> $descendants the person's descendants on the trunk, as for render()
+	 * @param PaintedCorners $corners the corners kept free, as for render()
 	 * @return list<array{float, float, float, float}> x, y, width and height around every plaque
 	 */
-	public function plaques(array $generations, float $width, float $height, array $descendants = []): array
+	public function plaques(
+		array $generations,
+		float $width,
+		float $height,
+		array $descendants = [],
+		PaintedCorners $corners = new PaintedCorners(),
+	): array
 	{
 		$count = count($descendants);
-		$nodes = $this->layout->nodes($this->people->places($generations), $width, $height, self::random($generations), $count);
+		$nodes = $this->layout->nodes(
+			$this->people->places($generations),
+			$width,
+			$height,
+			self::random($generations),
+			$count,
+			$corners,
+		);
 		$nodes[] = $this->layout->descendants($nodes, $descendants, $this->layout->unit(count($generations), $height, $count));
 		$rects = [];
 		foreach ($nodes as $row) {
@@ -161,8 +176,8 @@ final readonly class PosterPaintedTree
 	}
 
 	/**
-	 * Room for the legend: width and height of the free corner beside the mound, bottom right (or bottom left, the
-	 * same size, with render()'s $cornerLeft).
+	 * Room for the legend or the heading: width and height of each free corner beside the mound (render()'s
+	 * $corners).
 	 *
 	 * @return array{float, float}
 	 */

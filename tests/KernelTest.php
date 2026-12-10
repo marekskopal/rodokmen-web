@@ -226,10 +226,28 @@ final class KernelTest extends TestCase
 			loggedIn: true,
 		)->getBody();
 		self::assertStringContainsString(
-			'<select name="nadpis-zobrazit"><option value="vypnuto">vypnuto</option><option value="vlevo">vlevo</option><option value="vpravo" selected>',
+			'<select name="nadpis-zobrazit"><option value="vypnuto">vypnuto</option><option value="vlevo">vlevo nahoře</option>'
+			. '<option value="vpravo" selected>vpravo nahoře</option><option value="vlevo-dole">vlevo dole</option></select>',
 			$parts,
 		);
 		self::assertStringContainsString('<select name="paticka-zobrazit"><option value="vypnuto" selected>', $parts);
+
+		// The heading bottom left leaves the footer only the right side; the half fan has no corner bottom left.
+		$bottom = (string) $this->get(
+			'/predci/antonin-novak-2024/plakat?casti=1&nadpis-zobrazit=vlevo-dole&paticka-zobrazit=vlevo',
+			loggedIn: true,
+		)->getBody();
+		self::assertStringContainsString('<option value="vlevo-dole" selected>vlevo dole</option>', $bottom);
+		self::assertStringContainsString(
+			'<select name="paticka-zobrazit"><option value="vypnuto">vypnuto</option><option value="vpravo" selected>vpravo</option></select>',
+			$bottom,
+		);
+		$half = (string) $this->get(
+			'/predci/antonin-novak-2024/plakat?rozvrzeni=pulvejir&casti=1&nadpis-zobrazit=vlevo-dole&paticka-zobrazit=vlevo',
+			loggedIn: true,
+		)->getBody();
+		self::assertStringNotContainsString('vlevo-dole', $half);
+		self::assertStringContainsString('<option value="vlevo" selected>vlevo nahoře</option>', $half);
 		self::assertStringContainsString('<input type="checkbox" name="paticka-datum" value="1">', $parts);
 		self::assertStringNotContainsString('Předci osoby Antonín Novák ·', $parts);
 		self::assertStringContainsString(

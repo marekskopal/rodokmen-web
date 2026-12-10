@@ -6,8 +6,9 @@ namespace Rodokmen\Site\View\Poster;
 
 /**
  * Which parts of the poster the visitor wants besides the chart and where: the heading with its subtitle (the person
- * and the number of generations) on the left or the right, and the footer (the legend, the heading and the date) on
- * the left or the right. By default everything is shown, the heading on the left and the footer on the right.
+ * and the number of generations) top left, top right or bottom left, and the footer (the legend, the heading and the
+ * date) on the left or the right – only on the right with the heading bottom left, which takes the left corner. By
+ * default everything is shown, the heading on the left and the footer on the right.
  * A part of the heading or of the footer counts only with the heading or the footer itself (heading(), person(), …).
  *
  * In the query the placements travel as select boxes (Places) and the parts as checkboxes (Names), which a form sends
@@ -44,9 +45,38 @@ final readonly class PosterParts
 
 		return new self(
 			self::placement($query, self::Places[0], PosterPlacement::Left),
-			self::placement($query, self::Places[1], PosterPlacement::Right),
+			self::placement($query, self::Places[1], PosterPlacement::Right, [PosterPlacement::BottomLeft]),
 			...array_map(static fn (string $name): bool => isset($query[$name]), self::Names),
 		);
+	}
+
+	/**
+	 * The parts as the layout can draw them: a heading bottom left goes top left where the chart leaves no corner
+	 * for it there, and a footer on the left goes right beside a heading bottom left.
+	 */
+	public function forLayout(PosterLayout $layout): self
+	{
+		$heading = $this->heading === PosterPlacement::BottomLeft && !$layout->hasBottomCorners() ? PosterPlacement::Left : $this->heading;
+		$footer = $heading === PosterPlacement::BottomLeft && $this->footer === PosterPlacement::Left ? PosterPlacement::Right : $this->footer;
+
+		return new self($heading, $footer, ...$this->flags());
+	}
+
+	/**
+	 * The places the select box of the heading or the footer (one of Places) offers with the layout.
+	 *
+	 * @return list<PosterPlacement>
+	 */
+	public function places(string $name, PosterLayout $layout): array
+	{
+		$excluded = $name === self::Places[0]
+			? ($layout->hasBottomCorners() ? [] : [PosterPlacement::BottomLeft])
+			: ($this->headingBottom() ? [PosterPlacement::Left, PosterPlacement::BottomLeft] : [PosterPlacement::BottomLeft]);
+
+		return array_values(array_filter(
+			PosterPlacement::cases(),
+			static fn (PosterPlacement $place): bool => !in_array($place, $excluded, true),
+		));
 	}
 
 	/**
@@ -87,10 +117,16 @@ final readonly class PosterParts
 		return $this->heading !== PosterPlacement::Off;
 	}
 
-	/** Whether the heading goes to the right side (otherwise the left one, when shown at all). */
+	/** Whether the heading goes to the top right corner (otherwise a left one, when shown at all). */
 	public function headingRight(): bool
 	{
 		return $this->heading === PosterPlacement::Right;
+	}
+
+	/** Whether the heading goes to the bottom left corner (otherwise a top one, when shown at all). */
+	public function headingBottom(): bool
+	{
+		return $this->heading === PosterPlacement::BottomLeft;
 	}
 
 	public function person(): bool
@@ -131,18 +167,21 @@ final readonly class PosterParts
 
 	/**
 	 * A placement from the query; a form's missing select box (an old link with a checkbox) turns it off, a value that
-	 * is not a placement (the old checkbox's "1") keeps the default.
+	 * is not a placement (the old checkbox's "1") or not one for this part keeps the default.
 	 *
 	 * @param array<mixed> $query
+	 * @param list<PosterPlacement> $excluded placements the part cannot have
 	 */
-	private static function placement(array $query, string $name, PosterPlacement $default): PosterPlacement
+	private static function placement(array $query, string $name, PosterPlacement $default, array $excluded = []): PosterPlacement
 	{
 		$value = $query[$name] ?? null;
 		if ($value === null) {
 			return PosterPlacement::Off;
 		}
 
-		return is_string($value) ? PosterPlacement::tryFrom($value) ?? $default : $default;
+		$placement = is_string($value) ? PosterPlacement::tryFrom($value) : null;
+
+		return $placement === null || in_array($placement, $excluded, true) ? $default : $placement;
 	}
 
 	/** @return list<bool> */

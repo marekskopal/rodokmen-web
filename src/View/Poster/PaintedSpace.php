@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Rodokmen\Site\View\Poster;
 
 /**
- * Where the painted tree may put its leaves: inside its area, off the name plaques and off the corner kept for
- * the legend. Only the plaques around the point are looked at (those of the rows around it that reach to its x),
+ * Where the painted tree may put its leaves: inside its area, off the name plaques and off the corners kept for
+ * the legend and the heading. Only the plaques around the point are looked at (those of the rows around it that reach to its x),
  * so the check does not slow down with the tree.
  */
 final readonly class PaintedSpace
@@ -28,10 +28,10 @@ final readonly class PaintedSpace
 		/** Height of a generation's row and the y of the boundary between the person's row and the parents'. */
 		private float $unit,
 		private float $top,
-		/** Size of the corner kept free, bottom right (bottom left with $cornerLeft). */
+		/** Size of each corner kept free (PaintedCorners). */
 		private float $cornerWidth,
 		private float $cornerHeight,
-		private bool $cornerLeft = false,
+		private PaintedCorners $corners = new PaintedCorners(),
 	) {
 		$rows = [];
 		$reach = [];
@@ -52,8 +52,7 @@ final readonly class PaintedSpace
 		if ($x < 0 || $x > $this->width || $y < 0 || $y > $this->height) {
 			return false;
 		}
-		$inCorner = $this->cornerLeft ? $x < $this->cornerWidth : $x > $this->width - $this->cornerWidth;
-		if ($inCorner && $y > $this->height - $this->cornerHeight) {
+		if ($this->corners->covers($x, $y, $this->width, $this->height, $this->cornerWidth, $this->cornerHeight)) {
 			return false;
 		}
 
