@@ -10,6 +10,11 @@ number changes only when old clients or servers could not read it – see *Bundl
 
 ## [Unreleased]
 
+### Website
+
+- **Person cards in their own colours again:** since 1.8.0 the colours of the statistics charts also painted the
+  cards of the ancestors and of the family tree in the colour of how each person is documented.
+
 ## [1.8.0] - 2026-12-10
 
 Statistics of the family, and posters that read better where years are missing or names uncertain.

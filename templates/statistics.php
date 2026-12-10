@@ -33,9 +33,9 @@ $empty = $completeness === [] && $lifespans === [] && $marriageAges === [] && $c
     <div class="chart-wrap"><?= $charts->completeness($completeness, 'Úplnost výzkumu po generacích') ?></div>
     <p class="legend chart-legend">
         <?php foreach (Evidence::cases() as $evidence): ?>
-            <span><span class="chart-key st-<?= $evidence->value ?>"></span><?= $v->e(StatisticsCharts::evidence($evidence)) ?></span>
+            <span><span class="chart-key chart-st-<?= $evidence->value ?>"></span><?= $v->e(StatisticsCharts::evidence($evidence)) ?></span>
         <?php endforeach ?>
-        <span><span class="chart-key st-missing"></span>zatím nenalezeno</span>
+        <span><span class="chart-key chart-st-missing"></span>zatím nenalezeno</span>
     </p>
 </section>
 <?php endif ?>
@@ -54,8 +54,8 @@ $empty = $completeness === [] && $lifespans === [] && $marriageAges === [] && $c
     <p>Věk při prvním sňatku podle století narození, zvlášť muži a ženy.</p>
     <div class="chart-wrap"><?= $charts->pairedBoxPlot($marriageAges, 'Věk při prvním sňatku, muži a ženy') ?></div>
     <p class="legend chart-legend">
-        <span><span class="chart-key sx-m"></span>muži</span>
-        <span><span class="chart-key sx-f"></span>ženy</span>
+        <span><span class="chart-key chart-sx-m"></span>muži</span>
+        <span><span class="chart-key chart-sx-f"></span>ženy</span>
     </p>
 </section>
 <?php endif ?>
