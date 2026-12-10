@@ -61,8 +61,8 @@ final class StatisticsChartsTest extends TestCase
 		$men = new Distribution('1800–1899', 3, 20.0, 24.0, 26.0, 28.0, 35.0);
 		$svg = $this->svg($this->charts->pairedBoxPlot([new SexDistributions('1800–1899', $men, null)], 'Sňatky'));
 
-		self::assertCount(1, $this->nodes($svg, '//s:g[contains(@class, "sx-m")]'));
-		self::assertCount(0, $this->nodes($svg, '//s:g[contains(@class, "sx-f")]'));
+		self::assertCount(1, $this->nodes($svg, '//s:g[contains(@class, "chart-sx-m")]'));
+		self::assertCount(0, $this->nodes($svg, '//s:g[contains(@class, "chart-sx-f")]'));
 		self::assertSame(['n = 3 / 0'], $this->texts($svg, 'chart-value'));
 	}
 
@@ -88,7 +88,7 @@ final class StatisticsChartsTest extends TestCase
 		$svg = $this->svg($markup);
 
 		$classes = array_map(static fn (SimpleXMLElement $r): string => (string) $r['class'], $this->nodes($svg, '//s:g/s:rect'));
-		self::assertSame(['st-doc', 'st-fam', 'st-unk', 'st-missing'], $classes);
+		self::assertSame(['chart-st-doc', 'chart-st-fam', 'chart-st-unk', 'chart-st-missing'], $classes);
 		self::assertSame(['2. generace'], $this->texts($svg, 'chart-label'));
 		self::assertSame(['2 z 4'], $this->texts($svg, 'chart-value'));
 		self::assertStringContainsString('2. generace: 2 z 4 předků (50 %)', $markup);

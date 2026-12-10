@@ -11,7 +11,8 @@ use const ENT_XML1;
 
 /**
  * Charts of the statistics page as inline SVG, without a chart library (the CSP allows no outside scripts). Colours
- * come only from CSS classes (`chart-*`, `st-*`, `sx-*`), so the charts follow the light, dark and print themes.
+ * come only from CSS classes (`chart-*`; `chart-st-*` and `chart-sx-*`, as the person cards already use `st-*`), so
+ * the charts follow the light, dark and print themes.
  * Every chart is a row per item: a label on the left, the plot in the middle, a number on the right.
  */
 final readonly class StatisticsCharts
@@ -42,7 +43,7 @@ final readonly class StatisticsCharts
 	 */
 	public function boxPlot(array $rows, string $title): string
 	{
-		return $this->boxes(array_map(static fn (Distribution $d): array => [$d->label, [[$d, 'sx-all']]], $rows), $title, self::Row);
+		return $this->boxes(array_map(static fn (Distribution $d): array => [$d->label, [[$d, 'chart-sx-all']]], $rows), $title, self::Row);
 	}
 
 	/**
@@ -53,7 +54,7 @@ final readonly class StatisticsCharts
 	public function pairedBoxPlot(array $rows, string $title): string
 	{
 		return $this->boxes(
-			array_map(static fn (SexDistributions $d): array => [$d->label, [[$d->men, 'sx-m'], [$d->women, 'sx-f']]], $rows),
+			array_map(static fn (SexDistributions $d): array => [$d->label, [[$d->men, 'chart-sx-m'], [$d->women, 'chart-sx-f']]], $rows),
 			$title,
 			2 * self::PairRow + 6,
 		);
@@ -111,9 +112,9 @@ final readonly class StatisticsCharts
 			$x = (float) self::LabelWidth;
 			$parts = [];
 			foreach ($row->byEvidence as $evidence => $n) {
-				$parts[] = ['st-' . $evidence, $n, self::evidence(Evidence::from($evidence))];
+				$parts[] = ['chart-st-' . $evidence, $n, self::evidence(Evidence::from($evidence))];
 			}
-			$parts[] = ['st-missing', $row->missing(), 'zatím nenalezeno'];
+			$parts[] = ['chart-st-missing', $row->missing(), 'zatím nenalezeno'];
 
 			$segments = '';
 			foreach ($parts as [$class, $n, $description]) {

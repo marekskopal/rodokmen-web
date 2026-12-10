@@ -615,19 +615,19 @@ a.pcard:hover { transform: translateY(-1px); border-color: var(--c); box-shadow:
 .chart-box rect { fill: color-mix(in srgb, var(--box) 30%, var(--card)); stroke: var(--box); stroke-width: 1.2; }
 .chart-whisker { stroke: var(--box); stroke-width: 1.2; }
 .chart-median { stroke: var(--ink); stroke-width: 2.5; }
-.sx-all { --box: var(--focus); }
-.sx-m { --box: var(--chart-men); }
-.sx-f { --box: var(--chart-women); }
+.chart-sx-all { --box: var(--focus); }
+.chart-sx-m { --box: var(--chart-men); }
+.chart-sx-f { --box: var(--chart-women); }
 :root { --chart-men: #2f6f9f; --chart-women: #b0475a; --chart-mh: var(--muted); }
-.st-doc { fill: var(--doc); background: var(--doc); }
-.st-prob { fill: var(--prob); background: var(--prob); }
-.st-fam { fill: var(--fam); background: var(--fam); }
-.st-mh { fill: var(--chart-mh); background: var(--chart-mh); }
-.st-unk { fill: color-mix(in srgb, var(--ink-2) 35%, var(--card)); background: color-mix(in srgb, var(--ink-2) 35%, var(--card)); }
-.st-missing { fill: color-mix(in srgb, var(--rule) 55%, var(--card)); background: color-mix(in srgb, var(--rule) 55%, var(--card)); }
+.chart-st-doc { fill: var(--doc); background: var(--doc); }
+.chart-st-prob { fill: var(--prob); background: var(--prob); }
+.chart-st-fam { fill: var(--fam); background: var(--fam); }
+.chart-st-mh { fill: var(--chart-mh); background: var(--chart-mh); }
+.chart-st-unk { fill: color-mix(in srgb, var(--ink-2) 35%, var(--card)); background: color-mix(in srgb, var(--ink-2) 35%, var(--card)); }
+.chart-st-missing { fill: color-mix(in srgb, var(--rule) 55%, var(--card)); background: color-mix(in srgb, var(--rule) 55%, var(--card)); }
 .chart-key { display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 6px; vertical-align: -2px; }
-.chart-key.sx-m, .chart-key.sx-f { background: var(--box); }
-.chart-key.st-missing { box-shadow: inset 0 0 0 1px var(--rule); }
+.chart-key.chart-sx-m, .chart-key.chart-sx-f { background: var(--box); }
+.chart-key.chart-st-missing { box-shadow: inset 0 0 0 1px var(--rule); }
 .stats-names td { vertical-align: top; }
 .stats-more { margin-top: 10px; text-align: right; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --chart-men: #7fb2dd; --chart-women: #e08a9a; } }
@@ -659,12 +659,12 @@ a.pcard:hover { transform: translateY(-1px); border-color: var(--c); box-shadow:
     .chart-wrap { overflow: visible; }
     .chart { min-width: 0; }
     .stats-section { break-inside: avoid; }
-    .st-doc { fill: #222; background: #222; }
-    .st-prob { fill: #666; background: #666; }
-    .st-fam { fill: #999; background: #999; }
-    .st-mh { fill: #bbb; background: #bbb; }
-    .st-unk { fill: #ddd; background: #ddd; }
-    .st-missing { fill: #fff; background: #fff; stroke: #bbb; box-shadow: inset 0 0 0 1px #bbb; }
+    .chart-st-doc { fill: #222; background: #222; }
+    .chart-st-prob { fill: #666; background: #666; }
+    .chart-st-fam { fill: #999; background: #999; }
+    .chart-st-mh { fill: #bbb; background: #bbb; }
+    .chart-st-unk { fill: #ddd; background: #ddd; }
+    .chart-st-missing { fill: #fff; background: #fff; stroke: #bbb; box-shadow: inset 0 0 0 1px #bbb; }
     :root, :root[data-theme], :root:not([data-theme="light"]) { --chart-men: #333; --chart-women: #888; }
 }
 

@@ -24,7 +24,7 @@ test('every section draws its chart', async ({ page }) => {
 
 test('the charts take their colours from the theme', async ({ page }) => {
 	await page.goto('/statistiky');
-	const fill = () => page.locator('#uplnost rect.st-doc').first().evaluate((rect) => getComputedStyle(rect).fill);
+	const fill = () => page.locator('#uplnost rect.chart-st-doc').first().evaluate((rect) => getComputedStyle(rect).fill);
 
 	const light = await fill();
 	await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
@@ -36,4 +36,29 @@ test('on a phone the page does not scroll sideways', async ({ page }) => {
 	await page.goto('/statistiky');
 
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
+test('the colours of the charts stay out of the person cards', async ({ page }) => {
+	// The cards carry their evidence as st-doc, st-fam…; the charts' classes must not paint them, so every such card
+	// keeps the background of its own kind of card.
+	for (const path of ['/predci', '/strom']) {
+		await page.goto(path);
+		const cards = page.locator('.pcard:not(.pcard-empty)[class*="st-"], .ft-card[class*="st-"]');
+		expect(await cards.count(), path).toBeGreaterThan(0);
+		const painted = await cards.evaluateAll((elements) => {
+			const colourOf = (value) => {
+				const probe = document.createElement('div');
+				probe.style.backgroundColor = value;
+				document.body.append(probe);
+				const colour = getComputedStyle(probe).backgroundColor;
+				probe.remove();
+				return colour;
+			};
+			const own = { pcard: colourOf('var(--card)'), ftCard: colourOf('var(--paper)') };
+			return elements
+				.filter((card) => getComputedStyle(card).backgroundColor !== (card.matches('.ft-card') ? own.ftCard : own.pcard))
+				.map((card) => card.className);
+		});
+		expect(painted, path).toEqual([]);
+	}
 });
