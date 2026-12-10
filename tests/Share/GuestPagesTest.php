@@ -178,6 +178,21 @@ final class GuestPagesTest extends TestCase
 		self::assertSame(404, $this->get('/predci/antonin-novak-2024')->getStatusCode());
 	}
 
+	public function testStatisticsAreNotForGuests(): void
+	{
+		$this->share(ShareStory::None, 'jan-novak-1990');
+
+		$response = $this->get('/statistiky');
+
+		self::assertNotSame(200, $response->getStatusCode());
+		self::assertStringNotContainsString('Statistiky rodu', (string) $response->getBody());
+		self::assertStringNotContainsString(
+			'href="/statistiky"',
+			(string) $this->get('/predci/jan-novak-1990')->getBody(),
+			'not in the menu',
+		);
+	}
+
 	public function testOldSlugOfASharedPersonWorks(): void
 	{
 		$this->share(ShareStory::None, 'jan-novak-1990');

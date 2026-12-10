@@ -51,7 +51,7 @@ final class KernelTest extends TestCase
 	/** @return iterable<string, array{string, list<string>}> */
 	public static function pages(): iterable
 	{
-		yield 'home' => ['/', ['Rodokmen Testových', 'Novákovi', 'Dva Augustinové', 'href="/rod/novakovi"', 'Přečíst příběh Nováků →', 'href="/pribehy"', 'Další příběhy rodů', 'href="/pribeh/malovi"']];
+		yield 'home' => ['/', ['Rodokmen Testových', 'Novákovi', 'Dva Augustinové', 'href="/rod/novakovi"', 'Přečíst příběh Nováků →', 'href="/pribehy"', 'Další příběhy rodů', 'href="/pribeh/malovi"', 'href="/statistiky"']];
 		yield 'story' => [
 			'/pribeh/novakovi',
 			[
@@ -74,6 +74,11 @@ final class KernelTest extends TestCase
 		yield 'person' => ['/osoba/jan-novak-1990', ['Sourozenci', 'Petr Novák (* 1993)', '· nevlastní', 'Bratranec.', 'Křest Jana Nováka']];
 		yield 'grandfather lists siblings among children' => ['/osoba/josef-novak-1960', ['Děti', 'Petr Novák (* 1993)']];
 		yield 'generations' => ['/generace', ['Generace', 'Josef Novák']];
+		yield 'statistics' => [
+			'/statistiky',
+			['<h1>Statistiky rodu</h1>', 'Úplnost výzkumu', 'známe 3 předky', 'Délka života', 'Nejčastější jména', 'Josef', 'class="active">Statistiky'],
+		];
+
 		yield 'map' => ['/mapa', ['Praha', 'Nejbližší rodina']];
 		yield 'records' => ['/zapisy', ['Křest Jana Nováka']];
 		yield 'record' => ['/zapis/praha_krest_jan_novak_1990', ['Archiv hl. m. Prahy', 'Přepis originálu']];

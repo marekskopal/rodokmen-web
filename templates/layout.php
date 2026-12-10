@@ -23,6 +23,7 @@ $items = $guest !== null ? [
     'records' => ['/zapisy', 'Zápisy'],
     'documents' => ['/dokumenty', 'Fotografie'],
     'notes' => ['/zajimavosti', 'Zajímavosti'],
+    'statistics' => ['/statistiky', 'Statistiky'],
 ];
 $expires = $guest?->share->expires;
 ?><!doctype html>
@@ -33,7 +34,7 @@ $expires = $guest?->share->expires;
     <meta name="robots" content="noindex, nofollow">
     <title><?= $v->e(($title ?? '') !== $siteTitle && ($title ?? '') !== '' ? $title . ' · ' . $siteTitle : $siteTitle) ?></title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/assets/app.css?v=21">
+    <link rel="stylesheet" href="/assets/app.css?v=22">
     <?php if (($nav === 'map') || !empty($needsMap)): ?>
         <?php /* Built by `pnpm build` from package.json; the query changes with the Leaflet version (cache). */ ?>
         <link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.css?v=1.9.4">

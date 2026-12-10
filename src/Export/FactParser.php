@@ -6,11 +6,17 @@ namespace Rodokmen\Site\Export;
 
 /**
  * Reads the skill's facts (`* 14. 2. 1890 Holice čp. 112`, `× 1919 Holice Josefa Pokorná`, `† 1944 Holice`, free
- * text), names and life spans for the GEDCOM export.
+ * text), names and life spans for the GEDCOM export and the statistics.
  */
 final class FactParser
 {
 	private const Markers = ['*' => 'BIRT', '×' => 'MARR', '⚭' => 'MARR', '†' => 'DEAT'];
+
+	/**
+	 * Free-text facts that are relations, events or residences, not a trade: whole words, then beginnings of words
+	 * ("provd. Nováková", "nemanželský", "bydlel v …"); tools/napady.py and a few more.
+	 */
+	private const NotTrade = '/^(?:(?:dcera|syn|z|ze|vdova|vdovec|žil|žila)(?!\p{L})|provd|později|rodem|nemanž|obyvatel|bydl|zemř|pohřb|pokřt|křest|oddán)/u';
 
 	/** The event in a fact, or null for free text (a trade, a residence). $partner is removed from a marriage. */
 	public static function event(string $fact, ?string $partner = null): ?GedcomEvent
@@ -26,6 +32,31 @@ final class FactParser
 		}
 
 		return null;
+	}
+
+	/**
+	 * The trade or social standing in a free-text fact ("kovář v Holicích" → kovář, "železničář, výpravčí v Chrudimi"
+	 * → železničář), or null, after the skill's tools/napady.py: dated facts and events are left out; the text before
+	 * the first comma, semicolon or parenthesis, cut before a place ("v Holicích"), is the trade when it is short, in
+	 * lower case and not a relation or a note of the research. Later parts are not read: they are mostly notes
+	 * ("poslední z rodu").
+	 */
+	public static function trade(string $fact): ?string
+	{
+		if (preg_match('/^\s*[*×⚭†]/u', $fact) === 1 || preg_match('/\d{4}/', $fact) === 1) {
+			return null;
+		}
+
+		$first = preg_split('/[;,(]/u', $fact, 2)[0] ?? '';
+		$trade = trim((string) preg_replace('/\s+(?:v|ve|na|z|ze|u)\s.*$/u', '', trim($first)));
+
+		return $trade !== ''
+			&& mb_strlen($trade) < 30
+			&& preg_match('/^\p{Ll}/u', $trade) === 1
+			&& preg_match(self::NotTrade, $trade) !== 1
+			&& preg_match('/^a\s|čp|panství|fara|strom|čten|zjištěn|narození|děti|pověsti|nečiteln/u', $trade) !== 1
+			? $trade
+			: null;
 	}
 
 	/**

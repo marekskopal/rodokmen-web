@@ -63,6 +63,31 @@ final class FactParserTest extends TestCase
 		self::assertSame($expected, FactParser::name($name));
 	}
 
+	/** @return iterable<string, array{string, string|null}> */
+	public static function trades(): iterable
+	{
+		yield 'a trade' => ['kovář', 'kovář'];
+		yield 'with a place' => ['kovář v Holicích', 'kovář'];
+		yield 'only the first part' => ['železničář, výpravčí v Chrudimi', 'železničář'];
+		yield 'a note after the trade' => ['zámečník, poslední z rodu, kdo se ještě učil v otcově kovárně', 'zámečník'];
+		yield 'a house number' => ['sedlák v Dolní Rovni čp. 7', 'sedlák'];
+		yield 'parentheses' => ['chalupník (podle sčítání)', 'chalupník'];
+		yield 'a married name' => ['provd. Nováková', null];
+		yield 'a daughter' => ['dcera mlynáře', null];
+		yield 'a residence' => ['bydlel v Holicích čp. 5', null];
+		yield 'a birth' => ['* 1890 Holice', null];
+		yield 'a dated fact' => ['kovářem od 1890', null];
+		yield 'a capital letter' => ['Holice', null];
+		yield 'a note of the research' => ['zápis nečitelný', null];
+		yield 'empty' => ['', null];
+	}
+
+	#[DataProvider('trades')]
+	public function testTrade(string $fact, ?string $expected): void
+	{
+		self::assertSame($expected, FactParser::trade($fact));
+	}
+
 	/** @return iterable<string, array{string, array{string|null, string|null}}> */
 	public static function lifespans(): iterable
 	{
