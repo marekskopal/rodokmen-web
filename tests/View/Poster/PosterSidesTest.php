@@ -52,6 +52,29 @@ final class PosterSidesTest extends TestCase
 		self::assertSame('start', self::footer($swapped)[2]);
 	}
 
+	#[DataProvider('bottomLayouts')]
+	public function testPutsTheHeadingBottomLeft(PosterLayout $layout): void
+	{
+		$top = $this->sheet($layout, 'vlevo', 'vpravo');
+		$bottom = $this->sheet($layout, 'vlevo-dole', 'vlevo');
+
+		self::assertEqualsWithDelta(self::Margin, self::title($bottom), .1, 'the heading on the left');
+		self::assertGreaterThan(594 / 2, self::titleY($bottom), 'in the bottom half');
+		self::assertLessThan(594 - self::Margin, self::titleY($bottom), 'above the margin');
+		self::assertLessThan(594 / 4, self::titleY($top));
+		self::assertSame('end', self::footer($bottom)[2], 'the footer on the right, though asked left');
+	}
+
+	/** @return iterable<string, array{PosterLayout}> */
+	public static function bottomLayouts(): iterable
+	{
+		foreach (PosterLayout::cases() as $layout) {
+			if ($layout->hasBottomCorners()) {
+				yield $layout->value => [$layout];
+			}
+		}
+	}
+
 	public function testTheFooterGoesBelowTheHeadingOnItsSideAboveTheHalfFan(): void
 	{
 		$y = fn (string $heading, string $footer): float => self::footer($this->sheet(PosterLayout::HalfFan, $heading, $footer))[1];
@@ -72,7 +95,7 @@ final class PosterSidesTest extends TestCase
 		self::assertNotNull($person);
 		$parts = PosterParts::fromQuery(
 			['casti' => '1', 'nadpis-zobrazit' => $heading, 'paticka-zobrazit' => $footer, 'paticka-datum' => '1'],
-		);
+		)->forLayout($layout);
 
 		return $this->poster->render(
 			$person,
@@ -84,6 +107,14 @@ final class PosterSidesTest extends TestCase
 	private static function title(string $svg): float
 	{
 		self::assertSame(1, preg_match('/<text class="pst-t pst-title" x="([\d.]+)"/', $svg, $match));
+
+		return (float) $match[1];
+	}
+
+	/** The y of the heading's baseline. */
+	private static function titleY(string $svg): float
+	{
+		self::assertSame(1, preg_match('/<text class="pst-t pst-title" x="[\d.]+" y="([\d.]+)"/', $svg, $match));
 
 		return (float) $match[1];
 	}

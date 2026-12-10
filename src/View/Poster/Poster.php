@@ -12,7 +12,7 @@ use const INF;
 
 /**
  * Large-format poster of a person's ancestors as one SVG sheet measured in millimetres: the title in a top corner
- * (the left one by default), the chart in the middle, the family lines and the date in a free corner.
+ * (the left one by default) or bottom left, the chart in the middle, the family lines and the date in a free corner.
  */
 final readonly class Poster
 {
@@ -39,8 +39,7 @@ final readonly class Poster
 		private PosterDecor $decor,
 		private PosterBorder $border,
 		private PosterFonts $fonts,
-		private PosterHeading $heading,
-		private PosterTitle $title,
+		private PosterCaption $caption,
 		private PosterTreeBand $band,
 		private PosterFooter $footer,
 		private HomePerson $homePerson,
@@ -234,7 +233,7 @@ final readonly class Poster
 		);
 
 		$parts = $options->parts;
-		$rows = $this->footer->rows($generations, $options, $this->heading($root, $options));
+		$rows = $this->footer->rows($generations, $options, $this->caption->heading($root, $options));
 		$footerSize = max(self::MinFooterFont, $radius * .022);
 		// Above the half fan the legend and the title share the band: side by side, or the legend below the title
 		// when both go to the same side.
@@ -243,14 +242,16 @@ final readonly class Poster
 		// Free room for the title: a band above the chart (beside the legend of the half fan), or the corner beside it.
 		$size = $radius * .075;
 		$band = $cy - $radius - $margin;
-		$reserved = $half && $rows !== [] && !$stacked ? $this->footer->width($rows, $footerSize) + 2 * $footerSize : 0.0;
-		$available = $band >= $this->title->height($size, $this->subtitle($root, $options) !== '')
+		// The legend shares its band with the title above the half fan, and below the fan with a title bottom left.
+		$beside = ($half && !$stacked) || $parts->headingBottom();
+		$reserved = $beside && $rows !== [] ? $this->footer->width($rows, $footerSize) + 2 * $footerSize : 0.0;
+		$available = $band >= $this->caption->height($root, $options, $size)
 			? $areaWidth - $reserved
-			: ($areaWidth - 2 * $radius) / 2 + $radius * .5;
+			: $this->besideFan($root, $options, [$margin, $areaWidth, $areaHeight], $size, $radius, $cy);
 
 		$edge = $half ? $margin : $margin + $areaHeight;
 		if ($stacked) {
-			$edge += $this->titleExtent($root, $options, $margin, $size, $available)[1] + $footerSize;
+			$edge += $this->caption->extent($root, $options, $margin, $size, $available)[1] + $footerSize;
 		}
 		$footer = $this->footer->draw(
 			$rows,
@@ -261,7 +262,24 @@ final readonly class Poster
 			$parts->footerLeft(),
 		);
 
-		return [$chart, $this->title($root, $options, $margin, $size, $available, $areaWidth), $footer];
+		return [$chart, $this->caption->draw($root, $options, $margin, $size, $available, $areaWidth, $margin + $areaHeight), $footer];
+	}
+
+	/**
+	 * Width of the corner beside the fan for the title: up to where the fan's edge runs at the height of the title's
+	 * inner edge (its bottom in a top corner, its top bottom left), clear of the outermost generation there.
+	 *
+	 * @param array{float, float, float} $area margin, width and height of the area inside the margins
+	 */
+	private function besideFan(Person $root, PosterOptions $options, array $area, float $size, float $radius, float $cy): float
+	{
+		[$margin, $areaWidth, $areaHeight] = $area;
+		// The title at its full size: when it has to shrink to fit, it only gets lower.
+		$height = $this->caption->extent($root, $options, $margin, $size, $areaWidth)[1];
+		$inner = $options->parts->headingBottom() ? $margin + $areaHeight - $height : $margin + $height;
+		$dy = min($radius, abs($cy - $inner));
+
+		return max($size, $areaWidth / 2 - sqrt($radius ** 2 - $dy ** 2) - $size * .3);
 	}
 
 	/**
@@ -274,19 +292,23 @@ final readonly class Poster
 	private function treeSheet(Person $root, PosterOptions $options, array $generations, array $area): array
 	{
 		[$margin, $areaWidth, $areaHeight] = $area;
+		$parts = $options->parts;
 		$upward = $options->layout !== PosterLayout::TreeRight;
 		$painted = $options->layout === PosterLayout::PaintedTree;
+		$corners = PaintedCorners::of($parts);
 		$size = min($areaWidth, $areaHeight) * .0375;
 		$descendants = $this->descendants($root, $options);
-		$band = !$options->parts->heading() ? 0.0 : $this->band->of(
+		// A title bottom left takes a corner beside the person: the tree keeps the whole height.
+		$band = !$parts->heading() || $parts->headingBottom() ? 0.0 : $this->band->of(
 			$options->layout,
 			$generations,
 			[$areaWidth, $areaHeight],
-			$this->titleExtent($root, $options, $margin, $size, $areaWidth),
+			$this->caption->extent($root, $options, $margin, $size, $areaWidth),
 			$size,
-			$this->subtitle($root, $options) !== '',
-			$options->parts->headingRight(),
+			$this->caption->subtitle($root, $options) !== '',
+			$parts->headingRight(),
 			$descendants,
+			$corners,
 		);
 		$treeHeight = $areaHeight - $band;
 
@@ -301,7 +323,7 @@ final readonly class Poster
 					$areaWidth,
 					$treeHeight,
 					$size * .9,
-					$options->parts->footerLeft(),
+					$corners,
 					$descendants,
 					$options->labels(),
 				)
@@ -309,7 +331,7 @@ final readonly class Poster
 		);
 
 		// The painted tree colours men and women, not the family lines: it lists no lines.
-		$rows = $this->footer->rows($generations, $options, $this->heading($root, $options), !$painted);
+		$rows = $this->footer->rows($generations, $options, $this->caption->heading($root, $options), !$painted);
 		[$cornerWidth, $cornerHeight] = $painted
 			? $this->paintedTree->corner(count($generations) - 1, $areaWidth, $treeHeight, count($descendants))
 			: $this->tree->corner(count($generations) - 1, $areaWidth, $treeHeight, $upward);
@@ -321,78 +343,24 @@ final readonly class Poster
 				$cornerHeight * .9 / (count($rows) * 1.6),
 			);
 			// The tree to the right leaves only the corners beside the person, on the left: the footer is aligned in it.
-			$left = $options->parts->footerLeft();
+			$left = $parts->footerLeft();
 			$x = $left ? $margin : ($upward ? $margin + $areaWidth : $margin + $cornerWidth);
 			$footer = $this->footer->draw($rows, $footerSize, $x, $margin + $areaHeight, false, $left);
 		}
 
-		return [$chart, $this->title($root, $options, $margin, $size, $areaWidth, $areaWidth), $footer];
-	}
+		$title = $parts->headingBottom()
+			? $this->caption->draw(
+				$root,
+				$options,
+				$margin,
+				$this->caption->cornerSize($root, $options, $margin, $size, [$cornerWidth, $cornerHeight]),
+				$cornerWidth,
+				$areaWidth,
+				$margin + $areaHeight,
+			)
+			: $this->caption->draw($root, $options, $margin, $size, $areaWidth, $areaWidth);
 
-	/**
-	 * Heading (the visitor's, or the family of the person) and the subtitle in the top left or top right corner of the
-	 * area $areaWidth wide, fitted to $available.
-	 */
-	private function title(Person $root, PosterOptions $options, float $margin, float $size, float $available, float $areaWidth): string
-	{
-		if (!$options->parts->heading()) {
-			return '';
-		}
-
-		$heading = $this->heading($root, $options);
-		$subtitle = $this->subtitle($root, $options);
-		$left = $options->parts->headingRight()
-			? $margin + $areaWidth - $this->title->width($options->style, $heading, $subtitle, $size, $available)
-			: $margin;
-
-		return $this->title->draw(
-			$options->style,
-			$heading,
-			$subtitle,
-			$left,
-			$margin,
-			$size,
-			$available,
-			$this->titlePad($size, $margin),
-			new PosterRandom('title|' . $root->slug),
-		);
-	}
-
-	/**
-	 * Width and height of the title fitted to $available (PosterTitle::extent()).
-	 *
-	 * @return array{float, float}
-	 */
-	private function titleExtent(Person $root, PosterOptions $options, float $margin, float $size, float $available): array
-	{
-		return $this->title->extent(
-			$options->style,
-			$this->heading($root, $options),
-			$this->subtitle($root, $options),
-			$size,
-			$available,
-			$this->titlePad($size, $margin),
-		);
-	}
-
-	private function heading(Person $root, PosterOptions $options): string
-	{
-		return $options->title !== '' ? $options->title : $this->heading->of($root);
-	}
-
-	/** The person and the number of generations, as far as the visitor wants them; empty without either. */
-	private function subtitle(Person $root, PosterOptions $options): string
-	{
-		return implode(' · ', array_filter([
-			$options->parts->person() ? 'Předci osoby ' . $options->labels()->name($root->name) : '',
-			$options->parts->generations() ? $this->view->plural($options->depth, 'generace', 'generace', 'generací') : '',
-		], static fn (string $part): bool => $part !== ''));
-	}
-
-	/** The scroll's rolls reach 1.3 × the padding into the margin, clear of the corner medallion (PosterBorder::Corner). */
-	private function titlePad(float $size, float $margin): float
-	{
-		return min($size * .4, $margin * .22);
+		return [$chart, $title, $footer];
 	}
 
 	private function css(PosterStyle $style): string

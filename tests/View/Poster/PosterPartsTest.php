@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Rodokmen\Site\Tests\View\Poster;
 
 use PHPUnit\Framework\TestCase;
+use Rodokmen\Site\View\Poster\PaintedCorners;
+use Rodokmen\Site\View\Poster\PosterLayout;
 use Rodokmen\Site\View\Poster\PosterOptions;
 use Rodokmen\Site\View\Poster\PosterParts;
 use Rodokmen\Site\View\Poster\PosterPlacement;
@@ -67,6 +69,51 @@ final class PosterPartsTest extends TestCase
 		self::assertFalse($off->person(), 'only with the heading');
 		self::assertTrue($off->ticked('nadpis-osoba'));
 		self::assertSame(PosterPlacement::Right, $off->place('paticka-zobrazit'), 'an unknown place falls back to the default');
+	}
+
+	public function testTheHeadingBottomLeftLeavesTheFooterTheRightSide(): void
+	{
+		$parts = PosterParts::fromQuery(['casti' => '1', 'nadpis-zobrazit' => 'vlevo-dole', 'paticka-zobrazit' => 'vlevo']);
+
+		self::assertTrue($parts->headingBottom());
+		self::assertFalse($parts->headingRight());
+		self::assertSame([PosterPlacement::Off, PosterPlacement::Right], $parts->places('paticka-zobrazit', PosterLayout::PaintedTree));
+		self::assertSame(
+			[PosterPlacement::Off, PosterPlacement::Left, PosterPlacement::Right, PosterPlacement::BottomLeft],
+			$parts->places('nadpis-zobrazit', PosterLayout::PaintedTree),
+		);
+
+		$drawn = $parts->forLayout(PosterLayout::PaintedTree);
+		self::assertTrue($drawn->headingBottom());
+		self::assertFalse($drawn->footerLeft(), 'the footer goes right');
+		self::assertSame(PosterPlacement::Right, $drawn->place('paticka-zobrazit'));
+
+		foreach ([PosterLayout::HalfFan, PosterLayout::TreeRight] as $layout) {
+			$top = $parts->forLayout($layout);
+			self::assertSame(PosterPlacement::Left, $top->place('nadpis-zobrazit'), 'no corner bottom left: top left');
+			self::assertTrue($top->footerLeft(), 'the footer may stay left then');
+			self::assertNotContains(PosterPlacement::BottomLeft, $top->places('nadpis-zobrazit', $layout));
+		}
+
+		$footer = PosterParts::fromQuery(['casti' => '1', 'nadpis-zobrazit' => 'vlevo', 'paticka-zobrazit' => 'vlevo-dole']);
+		self::assertSame(PosterPlacement::Right, $footer->place('paticka-zobrazit'), 'only the heading goes bottom left');
+		self::assertNotContains(PosterPlacement::BottomLeft, $footer->places('paticka-zobrazit', PosterLayout::Fan));
+
+		$options = PosterOptions::fromQuery(['casti' => '1', 'nadpis-zobrazit' => 'vlevo-dole', 'paticka-zobrazit' => 'vlevo'], 3);
+		self::assertStringContainsString('nadpis-zobrazit=vlevo-dole&paticka-zobrazit=vpravo', $options->query(false));
+	}
+
+	public function testThePaintedTreeKeepsTheCornersOfTheParts(): void
+	{
+		$corners = static fn (string $heading, string $footer): PaintedCorners => PaintedCorners::of(
+			PosterParts::fromQuery(['casti' => '1', 'nadpis-zobrazit' => $heading, 'paticka-zobrazit' => $footer]),
+		);
+
+		self::assertEquals(new PaintedCorners(false, true), $corners('vlevo', 'vpravo'));
+		self::assertEquals(new PaintedCorners(true, false), $corners('vlevo', 'vlevo'));
+		self::assertEquals(new PaintedCorners(true, true), $corners('vlevo-dole', 'vpravo'));
+		self::assertEquals(new PaintedCorners(false, true), $corners('vlevo', 'vypnuto'), 'without the footer as before');
+		self::assertEquals(new PaintedCorners(true, false), $corners('vlevo-dole', 'vypnuto'), 'no empty corner beside the heading');
 	}
 
 	public function testPartsGoWithTheHeading(): void

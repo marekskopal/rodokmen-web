@@ -10,6 +10,7 @@ use Rodokmen\Site\Data\Repository;
 use Rodokmen\Site\Data\SiteDataLoader;
 use Rodokmen\Site\Tests\Support\DemoFamily;
 use Rodokmen\Site\Tests\Support\Fixture;
+use Rodokmen\Site\View\Poster\PaintedCorners;
 use Rodokmen\Site\View\Poster\PaintedLayout;
 use Rodokmen\Site\View\Poster\PaintedLimb;
 use Rodokmen\Site\View\Poster\PaintedLimbs;
@@ -235,9 +236,14 @@ final class PaintedTreeTest extends TestCase
 		self::assertFalse($space->free(350, 280), 'the corner of the legend');
 		self::assertTrue($space->free(50, 280), 'the other bottom corner');
 
-		$left = new PaintedSpace([], 400, 300, 80, 240, 100, 50, true);
+		$left = new PaintedSpace([], 400, 300, 80, 240, 100, 50, new PaintedCorners(true, false));
 		self::assertFalse($left->free(50, 280), 'the corner of the legend on the left');
 		self::assertTrue($left->free(350, 280));
+
+		$both = new PaintedSpace([], 400, 300, 80, 240, 100, 50, new PaintedCorners(true, true));
+		self::assertFalse($both->free(50, 280), 'the corner of the heading');
+		self::assertFalse($both->free(350, 280), 'the corner of the legend');
+		self::assertTrue($both->free(200, 280), 'between them');
 	}
 
 	public function testForksContinueTheWoodBelow(): void

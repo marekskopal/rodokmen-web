@@ -9,6 +9,7 @@ const form = (format, summary) => `
 		</select>
 		<select name="generace" data-live="depth"><option value="" selected>doporučeno (${format === 'a1' ? 7 : 5})</option></select>
 		<input type="text" name="nadpis" value="">
+		<div data-live="parts"><input type="checkbox" name="nadpis-osoba" value="1"></div>
 		<p data-live="summary">${summary}</p>
 		<button type="submit" data-live-submit>Zobrazit</button>
 		<a data-live="svg" href="/plakat.svg?format=${format}" download>Stáhnout SVG</a>
@@ -58,6 +59,18 @@ describe('forms that apply a choice at once', () => {
 		expect($('.sheet').className).toContain('poster-a3');
 		expect($('[data-live="depth"]').textContent).toContain('doporučeno (5)');
 		expect(window.location.search).toBe('?format=a3');
+	});
+
+	it('gives the focus back to a swapped control', async () => {
+		const { window, answer, $ } = page();
+		const box = $('input[name="nadpis-osoba"]');
+		box.focus();
+		box.checked = true;
+		box.dispatchEvent(new window.Event('change', { bubbles: true }));
+		await answer();
+
+		expect($('input[name="nadpis-osoba"]')).not.toBe(box);
+		expect(window.document.activeElement).toBe($('input[name="nadpis-osoba"]'));
 	});
 
 	it('waits with the title until the typing stops', async () => {

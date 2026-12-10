@@ -48,7 +48,9 @@ The user interface is in Czech, like the skill.
   to A0, in a simple or a historical style, printed from the browser at the right paper size, downloaded as SVG, or
   as a **PDF for a print shop** made on the server: 1:1, vector with the fonts inside, in CMYK (ISO Coated v2 /
   FOGRA39, PDF/X-4, black text on the black plate alone) or RGB, with an optional 3 mm bleed and crop marks.
-  The painted tree can add the person's descendants down to the website's default person on its trunk.
+  The painted tree can add the person's descendants down to the website's default person on its trunk. The heading
+  goes top left, top right or bottom left (not beside the half fan or the tree from left to right), the footer left
+  or right.
 - **Share links** for relatives without the password: a story, a person's ancestors, or both, behind one link with
   an optional expiry (`/sdileni`, or "Sdílet" on a story or in the explorer). The guest sees only the shared pages:
   persons in a shared story lead to their ancestors only when those are shared too, never to descendants, and
