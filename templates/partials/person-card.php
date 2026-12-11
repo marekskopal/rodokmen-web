@@ -3,6 +3,8 @@
 /** @var Rodokmen\Site\Data\Model\Person|null $p */
 /** @var string|null $role */
 /** @var bool|null $explore link to the explorer instead of the person page */
+/** @var int|null $mark number of an ancestor met more than once among the ancestors shown (AncestorRepeats) */
+/** @var bool|null $repeat whether this place repeats the ancestor, whose ancestors are shown at the first one */
 $explore ??= true;
 $size ??= '';
 // A guest of a share link may open only the ancestors the link shares, and no person pages.
@@ -24,5 +26,8 @@ if ($p === null): ?>
         <?php if (!empty($role)): ?><span class="pcard-role"><?= $v->e($role) ?></span><?php endif ?>
         <span class="pcard-name"><?= $v->e($p->name) ?></span>
         <span class="pcard-years"><?= $v->statusMark($p->st) ?><?= $v->e($v->years($p)) ?></span>
+        <?php if (isset($mark)): ?>
+            <span class="rep-mark" title="<?= $v->e('Mezi předky vícekrát' . (!empty($repeat) ? ' – jejich předci jsou u prvního výskytu' : '')) ?>"><?= $mark ?></span>
+        <?php endif ?>
     </<?= $href !== null ? 'a' : 'div' ?>>
 <?php endif;

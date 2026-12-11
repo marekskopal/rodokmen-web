@@ -68,6 +68,13 @@ usort($children, static fn (Person|Side $a, Person|Side $b): int
         </nav>
     <?php endif ?>
 
+    <?php if ($person->also !== []):
+        $through = array_filter(array_map(fn (string $c): ?Person => $repo->person($c), $person->children)); ?>
+        <p class="note"><?= $v->e($person->name) ?> <?= $person->isFemale() ? 'je předkyní' : 'je předkem' ?> v rodokmenu vícekrát (sňatek mezi příbuznými)<?php if (count($through) > 1): ?>:
+            přes <?= implode(' i přes ', array_map(fn (Person $c): string => '<a href="' . $v->e($v->personUrl($c->slug)) . '">' . $v->e($c->name) . '</a>', $through)) ?><?php endif ?>.
+            <?= count($person->also) === 1 ? 'Podruhé' : 'Dále' ?> jako <?= $v->e(implode(', ', array_map(static fn (Rodokmen\Site\Data\Model\Alias $a): string => $a->rel, $person->also))) ?>.</p>
+    <?php endif ?>
+
     <div class="person-grid">
         <div class="person-main">
             <section class="card">

@@ -6,6 +6,7 @@ namespace Rodokmen\Site\View\Poster;
 
 use Rodokmen\Site\Data\Model\Person;
 use Rodokmen\Site\Data\Repository;
+use Rodokmen\Site\View\AncestorRepeats;
 use Rodokmen\Site\View\FanGeometry;
 use Rodokmen\Site\View\FanLabels;
 use Rodokmen\Site\View\FanYears;
@@ -36,6 +37,7 @@ final readonly class PosterFan
 		private FanGeometry $geometry,
 		private FanLabels $labels,
 		private FanYears $years,
+		private PosterMark $mark,
 	) {
 	}
 
@@ -56,7 +58,10 @@ final readonly class PosterFan
 		$edges = $this->edges(count($generations) - 1, $radius);
 		$stroke = min(.5, $edges[1] / self::CentreWeight * .012);
 
+		$repeats = AncestorRepeats::of($generations);
+		$last = count($generations) - 1;
 		$out = '';
+		$marks = '';
 		foreach (array_slice($this->people->places($generations), 1, null, true) as $g => $row) {
 			foreach ($row as $i => $person) {
 				[$a0, $a1] = $this->angles($g, $i, $half);
@@ -68,10 +73,15 @@ final readonly class PosterFan
 
 				$out .= $this->segment($person, $style, $sector, $g, $i, $stroke)
 					. $this->label($person, $g, $i, [$edges[$g], $edges[$g + 1], $a0, $a1], $defs, $labels);
+				$mark = $repeats->mark($g, $i);
+				if ($mark !== null) {
+					$marks .= $this->mark($mark, [$edges[$g], $edges[$g + 1], $a0, $a1], $g === $last, $style);
+				}
 			}
 		}
 
-		return $this->root($generations[0][0], $style, $edges[1], $half, $labels) . $out;
+		// Over all the segments: a mark on the edge of a ring reaches into the next one.
+		return $this->root($generations[0][0], $style, $edges[1], $half, $labels) . $out . $marks;
 	}
 
 	/**
@@ -162,6 +172,22 @@ final readonly class PosterFan
 		}
 
 		return $this->labels->alongArc(sprintf('pp%d_%d', $g, $i), $lines, $r0, $r1, $a0, $a1, $defs);
+	}
+
+	/**
+	 * The number of a repeated ancestor in the middle of the outer edge of their segment, between the places of their
+	 * parents (only the first place has them); in the outermost ring inside the segment, not to stick out of the fan.
+	 *
+	 * @param array{float, float, float, float} $ring the inner and outer radius and the start and end angle
+	 */
+	private function mark(int $number, array $ring, bool $outermost, PosterStyle $style): string
+	{
+		[$r0, $r1, $a0, $a1] = $ring;
+		$size = min(($r1 - $r0) * .2, deg2rad($a1 - $a0) * $r1 * .35);
+		$r = $outermost ? $r1 - $this->mark->radius($number, $size) * 1.3 : $r1;
+		[$x, $y] = $this->geometry->point($r, ($a0 + $a1) / 2);
+
+		return $this->mark->draw($number, $x, $y, $size, $style);
 	}
 
 	/** @return array{float, float} start and end angle of the i-th ancestor in generation g (father's side first) */

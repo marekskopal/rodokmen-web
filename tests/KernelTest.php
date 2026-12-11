@@ -118,6 +118,36 @@ final class KernelTest extends TestCase
 		self::assertStringContainsString('127.0.0.1', $this->appLog('warning'));
 	}
 
+	public function testAnAncestorMetTwiceIsNumberedOnThePages(): void
+	{
+		file_put_contents(
+			$this->dir . '/site.json',
+			json_encode(Fixture::pedigreeCollapse(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+		);
+
+		$tree = (string) $this->get('/strom/antonin-novak-2024', loggedIn: true)->getBody();
+		self::assertSame(2, substr_count($tree, '<span class="rep-mark" title="Ve stromu vícekrát'));
+		self::assertStringContainsString('title="Ve stromu vícekrát – předci jsou u prvního výskytu">1</span>', $tree);
+		self::assertSame(1, substr_count($tree, '>Václav Novák</a>'), 'his father only above the first place');
+		self::assertStringContainsString('Josef Novák – předek dvakrát', $tree);
+
+		$explorer = (string) $this->get('/predci/antonin-novak-2024', loggedIn: true)->getBody();
+		self::assertSame(2, substr_count($explorer, '<span class="rep-mark" title="Mezi předky vícekrát'));
+		self::assertSame(1, substr_count($explorer, '>Václav Novák</span>'));
+		self::assertStringContainsString('Josef Novák – předek dvakrát (jejich předci jen u prvního výskytu)', $explorer);
+
+		$fan = (string) $this->get('/vejir/antonin-novak-2024', loggedIn: true)->getBody();
+		self::assertStringContainsString('<span class="rep-mark rep-mark-key">1</span>Josef Novák – předek dvakrát', $fan);
+
+		$person = (string) $this->get('/osoba/josef-novak-1960', loggedIn: true)->getBody();
+		self::assertStringContainsString('Josef Novák je předkem v rodokmenu vícekrát (sňatek mezi příbuznými)', $person);
+		self::assertStringContainsString(
+			'přes <a href="/osoba/jan-novak-1990">Jan Novák</a> i přes <a href="/osoba/marie-mala-1992">Marie Malá</a>',
+			$person,
+		);
+		self::assertStringContainsString('Podruhé jako dědeček.', $person);
+	}
+
 	/** @param list<string> $expected */
 	#[DataProvider('pages')]
 	public function testPageRenders(string $uri, array $expected): void

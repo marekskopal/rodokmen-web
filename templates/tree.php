@@ -5,30 +5,35 @@
 /** @var int $count */
 /** @var Rodokmen\Site\Data\Model\Person $home */
 
+/** @var non-empty-list<array<int, string>> $generations the known places, Repository::ancestorPlaces() */
+$repeats = Rodokmen\Site\View\AncestorRepeats::of($generations);
+
 /**
- * Renders one node and, recursively, its known parents. Unknown parents are left out to keep
- * the tree compact; $seen guards against loops (pedigree collapse) on the current branch.
- *
- * @param array<string, true> $seen
+ * Renders the ancestor at place $i of generation $g and, recursively, their known parents. Unknown parents are left
+ * out to keep the tree compact; an ancestor met again (pedigree collapse) has their ancestors only at the first place.
  */
-$node = static function (string $slug, int $depth, array $seen) use (&$node, $v, $repo): string {
-    $p = $repo->person($slug);
+$node = static function (int $g, int $i) use (&$node, $v, $repo, $generations, $repeats): string {
+    $p = $repo->person($generations[$g][$i] ?? null);
     if ($p === null) {
         return '';
     }
 
-    $seen[$slug] = true;
     $parents = [];
-    foreach ([$p->father, $p->mother] as $parentSlug) {
-        if ($parentSlug !== null && !isset($seen[$parentSlug]) && $depth < 30) {
-            $parents[] = $parentSlug;
+    foreach ([2 * $i, 2 * $i + 1] as $parent) {
+        if (($generations[$g + 1][$parent] ?? null) !== null && $repeats->drawn($g + 1, $parent)) {
+            $parents[] = $parent;
         }
     }
 
+    $mark = $repeats->mark($g, $i);
     $html = '<li class="ft-node' . ($parents !== [] ? ' ft-has' : '') . '">';
     $html .= '<div class="ft-card st-' . $p->st->value . ' ft-' . ($p->isFemale() ? 'f' : 'm') . '" style="--c:' . $v->e($repo->lineColor($p->line)) . '">';
     $html .= '<a href="' . $v->e($v->personUrl($p->slug)) . '" class="ft-name" title="' . $v->e($p->name) . '">' . $v->e($p->name) . '</a>';
     $html .= '<span class="ft-years">' . $v->statusMark($p->st) . $v->e($v->years($p)) . '</span>';
+    if ($mark !== null) {
+        $title = 'Ve stromu vícekrát' . ($repeats->isRepeat($g, $i) ? ' – předci jsou u prvního výskytu' : '');
+        $html .= '<span class="rep-mark" title="' . $v->e($title) . '">' . $mark . '</span>';
+    }
     if ($parents !== []) {
         $html .= '<button type="button" class="ft-toggle" aria-expanded="true" title="Sbalit / rozbalit předky"></button>';
     }
@@ -36,8 +41,8 @@ $node = static function (string $slug, int $depth, array $seen) use (&$node, $v,
 
     if ($parents !== []) {
         $html .= '<ul>';
-        foreach ($parents as $parentSlug) {
-            $html .= $node($parentSlug, $depth + 1, $seen);
+        foreach ($parents as $parent) {
+            $html .= $node($g + 1, $parent);
         }
         $html .= '</ul>';
     }
@@ -70,7 +75,7 @@ $node = static function (string $slug, int $depth, array $seen) use (&$node, $v,
 
 <div class="ft-scroll" data-ft-scroll>
     <ul class="ft" data-ft-tree>
-        <?= $node($person->slug, 0, []) ?>
+        <?= $node(0, 0) ?>
     </ul>
 </div>
 
@@ -78,5 +83,11 @@ $node = static function (string $slug, int $depth, array $seen) use (&$node, $v,
     <?php foreach (Rodokmen\Site\Data\Model\Evidence::cases() as $evidence): ?><?php if ($evidence !== Rodokmen\Site\Data\Model\Evidence::Unknown): ?>
     <span><?= $v->statusMark($evidence) ?><?= $v->e($evidence->description()) ?></span>
     <?php endif ?><?php endforeach ?>
+    <?php foreach ($repeats->notes($repo) as $number => $note): ?>
+    <span><span class="rep-mark rep-mark-key"><?= $number ?></span><?= $v->e($note) ?></span>
+    <?php endforeach ?>
+    <?php if ($repeats->marked() !== []): ?>
+    <span class="muted">Předci opakovaného předka jsou ve stromu jen u jeho prvního výskytu.</span>
+    <?php endif ?>
     <span class="muted">Barva proužku = rod. Šipkou u osoby sbalíte její předky, kliknutím na jméno otevřete detail.</span>
 </aside>

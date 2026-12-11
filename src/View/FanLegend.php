@@ -18,6 +18,8 @@ final readonly class FanLegend
 		public bool $uncertain,
 		/** whether an ancestor's slot is empty (not found yet) or holds a person of unknown identity */
 		public bool $unknown,
+		/** @var array<int, string> the numbers of the ancestors drawn more than once and what they mean */
+		public array $repeated = [],
 	) {
 	}
 }

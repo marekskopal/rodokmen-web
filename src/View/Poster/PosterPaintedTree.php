@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Rodokmen\Site\View\Poster;
 
 use Rodokmen\Site\Data\Model\Person;
+use Rodokmen\Site\View\AncestorRepeats;
 use Rodokmen\Site\View\View;
 
 /**
@@ -45,6 +46,7 @@ final readonly class PosterPaintedTree
 		private PaintedMeadow $meadow,
 		private PaintedFoliage $foliage,
 		private PaintedPlaque $plaque,
+		private PosterMark $mark,
 	) {
 	}
 
@@ -82,6 +84,7 @@ final readonly class PosterPaintedTree
 			$corners,
 		);
 
+		$repeats = AncestorRepeats::of($generations);
 		$trunk = $this->layout->trunk($width, $unit);
 		$wood = $this->trunk($nodes[0][0] ?? null, $height, $trunk, $style, $random);
 		$leaves = '';
@@ -106,6 +109,14 @@ final readonly class PosterPaintedTree
 						$node->x,
 						$node->y,
 						$text,
+					)
+					// The number of a repeated ancestor on the top right edge of the plaque, clear of the name.
+					. $this->mark->draw(
+						$repeats->mark($g, $node->i),
+						$node->x + $node->w * .4,
+						$node->y - $node->h * .4,
+						$text->size,
+						$style,
 					);
 			}
 		}

@@ -22,6 +22,9 @@ The user interface is in Czech, like the skill.
   up. Every visitor can choose their own starting person (remembered in a cookie).
 - **Full tree** (`/strom`) drawn left to right with collapsible branches, and a **360° fan chart** (`/vejir`) with
   zoom, pan and search.
+- **Ancestors met more than once** (pedigree collapse, `SAME` in the skill's data): the explorer, the full tree, the
+  fan chart and the poster show such an ancestor at every place with the same number in a circle, explained in their
+  legend, and their ancestors only at the first place; the person page says through whom they are an ancestor.
 - **Person pages** with a life timeline, family, siblings, places on a map, every register entry with the
   highlighted crop of the scan, transcription and translation, and family photos. Scans and photos open in a
   viewer with zoom and pan (mouse wheel, pinch, drag) in full resolution.

@@ -84,12 +84,15 @@ final readonly class FanChart
 			$hatch,
 			intdiv($hatch, 3),
 		)];
+		$repeats = AncestorRepeats::of($generations);
 		$empty = [];
 		$people = [$this->rootNode($root)];
+		$marks = [];
 		for ($g = 1; $g < count($generations); $g++) {
 			foreach ($generations[$g] as $i => $slug) {
-				// Draw a slot only where the child is known: an empty slot means "parent not found yet".
-				if ($generations[$g - 1][intdiv($i, 2)] === null) {
+				// Draw a slot only where the child is known and not repeated (their ancestors are drawn at their
+				// first place): an empty slot means "parent not found yet".
+				if (!$repeats->drawn($g, $i)) {
 					continue;
 				}
 
@@ -99,7 +102,9 @@ final readonly class FanChart
 					continue;
 				}
 
-				$people[] = $this->personNode($person, $g, $i, $defs);
+				$mark = $repeats->mark($g, $i);
+				$people[] = $this->personNode($person, $g, $i, $defs, $mark, $repeats->isRepeat($g, $i));
+				$marks[] = $mark !== null ? $this->mark($mark, $g, $i, $g === count($generations) - 1) : '';
 			}
 		}
 
@@ -112,20 +117,22 @@ final readonly class FanChart
 		)
 			. ' role="img" aria-label="Vějíř předků – ' . $this->view->e($root->name) . '">'
 			. '<defs>' . implode('', $defs) . '</defs>'
-			. implode('', $empty) . implode('', $people) . '</svg>';
+			// The numbers of repeated ancestors over all the segments: on the edge of a ring they reach into the next one.
+			. implode('', $empty) . implode('', $people) . implode('', $marks) . '</svg>';
 	}
 
 	/** The keys of the chart that the person's fan of $depth generations draws. */
 	public function legend(Person $root, int $depth): FanLegend
 	{
 		$generations = $this->generations($root, $depth);
+		$repeats = AncestorRepeats::of($generations);
 		$drawn = [];
 		$sides = false;
 		$uncertain = false;
 		$unknown = false;
 		for ($g = 1; $g < count($generations); $g++) {
 			foreach ($generations[$g] as $i => $slug) {
-				if ($generations[$g - 1][intdiv($i, 2)] === null) {
+				if (!$repeats->drawn($g, $i)) {
 					continue;
 				}
 
@@ -146,7 +153,7 @@ final readonly class FanChart
 
 		$lines = array_values(array_filter($this->repository->lines(), static fn (Line $line): bool => isset($drawn[$line->k])));
 
-		return new FanLegend($lines, $sides, $uncertain, $unknown);
+		return new FanLegend($lines, $sides, $uncertain, $unknown, $repeats->notes($this->repository));
 	}
 
 	public function shortYears(string $y): string
@@ -167,8 +174,12 @@ final readonly class FanChart
 			. '</a>';
 	}
 
-	/** @param list<string> $defs */
-	private function personNode(Person $person, int $g, int $i, array &$defs): string
+	/**
+	 * @param list<string> $defs
+	 * @param ?int $mark number of a repeated ancestor
+	 * @param bool $repeat whether the place repeats an ancestor drawn earlier
+	 */
+	private function personNode(Person $person, int $g, int $i, array &$defs, ?int $mark = null, bool $repeat = false): string
 	{
 		[$r0, $r1] = $this->radii($g);
 		[$a0, $a1] = $this->angles($g, $i);
@@ -193,7 +204,38 @@ final readonly class FanChart
 				self::RadialPad,
 			);
 
-		return $this->link($person, $years) . $this->segment($person, $g, $i) . $text . '</a>';
+		$note = match (true) {
+			$mark === null => '',
+			$repeat => sprintf(' – ve vějíři vícekrát (%d), předci jsou u prvního výskytu', $mark),
+			default => sprintf(' – ve vějíři vícekrát (%d)', $mark),
+		};
+
+		return $this->link($person, $years, $note, $mark) . $this->segment($person, $g, $i) . $text . '</a>';
+	}
+
+	/**
+	 * The number of a repeated ancestor in the middle of the outer edge of their segment, between the places of their
+	 * parents (only the first place has them); in the outermost ring inside the segment.
+	 */
+	private function mark(int $number, int $g, int $i, bool $outermost): string
+	{
+		[$r0, $r1] = $this->radii($g);
+		[$a0, $a1] = $this->angles($g, $i);
+		$size = max(8.0, min(28.0, ($r1 - $r0) * .14, deg2rad($a1 - $a0) * $r1 * .35));
+		$radius = $size * (.8 + .3 * (strlen((string) $number) - 1));
+		[$x, $y] = $this->geometry->point($outermost ? $r1 - $radius * 1.3 : $r1, ($a0 + $a1) / 2);
+
+		return sprintf(
+			'<g class="fan-mark" data-mark="%1$d"><circle cx="%2$.1f" cy="%3$.1f" r="%4$.1f" stroke-width="%5$.1f"/>'
+			. '<text x="%2$.1f" y="%6$.1f" font-size="%7$.1f" text-anchor="middle">%1$d</text></g>',
+			$number,
+			$x,
+			$y,
+			$radius,
+			$size * .12,
+			$y + $size * .35,
+			$size,
+		);
 	}
 
 	/** @return non-empty-list<array{string, float, string}> */
@@ -239,11 +281,12 @@ final readonly class FanChart
 		return $this->repository->ancestorGenerations($root->slug, max(1, min(self::MaxDepth, $depth)));
 	}
 
-	private function link(Person $person, string $years): string
+	private function link(Person $person, string $years, string $note = '', ?int $mark = null): string
 	{
 		return '<a class="fan-p" href="' . $this->view->e($this->view->personUrl($person->slug)) . '"'
-			. ' data-name="' . $this->view->e($person->name) . '">'
-			. '<title>' . $this->view->e(trim($person->name . ' ' . $years)) . '</title>';
+			. ' data-name="' . $this->view->e($person->name) . '"'
+			. ($mark !== null ? sprintf(' data-mark="%d"', $mark) : '') . '>'
+			. '<title>' . $this->view->e(trim($person->name . ' ' . $years) . $note) . '</title>';
 	}
 
 	private function sector(int $g, int $i): string
