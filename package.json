@@ -3,19 +3,19 @@
   "private": true,
   "description": "Front-end libraries of rodokmen-web, copied into public/assets/vendor by `pnpm build`",
   "license": "MIT",
-  "packageManager": "pnpm@12.22.0",
+  "packageManager": "pnpm@12.29.0",
   "scripts": {
     "build": "node bin/build-assets.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@fontsource/eb-garamond": "5.3.0",
+    "@fontsource/eb-garamond": "5.3.1",
     "leaflet": "1.9.4"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.1",
-    "jsdom": "31.0.1",
-    "vitest": "5.1.0"
+    "@playwright/test": "1.66.0",
+    "jsdom": "31.1.0",
+    "vitest": "5.1.2"
   }
 }
