@@ -10,8 +10,27 @@ number changes only when old clients or servers could not read it – see *Bundl
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-11
+
+Anniversaries of the ancestors on the home page, ancestors met more than once marked as such, and the poster
+heading also bottom left.
+
+**Upgrading.** Docker: `docker compose pull && docker compose up -d`. Apache: `composer install --no-dev` and
+`pnpm install --frozen-lockfile --prod && pnpm build` as after every update. Installed `rodokmen-sync` 1.3.0 keeps
+working.
+
 ### Website
 
+- **Anniversaries on the home page:** round anniversaries (50, 100, 150 … years) of the ancestors' births, baptisms,
+  marriages and deaths in the current month – or in the nearest later month that has some – sorted by the day, with
+  links to the persons and the register entries ("před 100 lety zemřel …"). The dates come from the facts and the
+  register entries; an entry with the day refines a fact that has only the year. Events known only by the year are
+  listed below as the anniversaries of the year; approximate dates ("asi 1720") have none.
+- **Ancestors met more than once** (pedigree collapse, `SAME` in the skill's data): the poster, the fan chart, the
+  full tree and the explorer show such an ancestor at every place with the same number in a circle, explained in
+  their legend, and draw their ancestors only once, at the first place – instead of the same branch twice with
+  nothing to tell it was the same people. Pointing at one place of the ancestor in the fan outlines the others; the
+  person page says through whom they are an ancestor more than once.
 - **Poster heading bottom left:** the heading of the poster can now also go to the bottom left corner (*vlevo dole*;
   the old places are now called *vlevo nahoře* and *vpravo nahoře*), on the fan, the tree and the painted tree; the
   footer then goes to the right. The half fan and the tree from left to right have no free corner there and keep
@@ -19,6 +38,13 @@ number changes only when old clients or servers could not read it – see *Bundl
 - **Painted tree without an empty side:** when one parent's ancestors are known much further back than the other's,
   the tree no longer leaves room empty beside the shorter side – each side now reaches its own edge of the sheet.
 - **Fan poster:** the heading in a corner beside the 360° fan keeps clear of its outermost generation.
+
+- **Dependencies:** PHP libraries and the front-end tools within their versions (PHPUnit 13.5, Playwright 1.66,
+  Vitest 5.1, pnpm 12.29), the EB Garamond font 5.3.1.
+
+### Bundle format
+
+- Unchanged: format 1.
 
 ## [1.8.1] - 2026-12-10
 
@@ -498,7 +524,8 @@ The first release.
 - Format 1 (`manifest.json` with the SHA-256 and size of every file; `site.json`, `md/*.md`, `img/*.jpg`,
   `full/*.jpg`).
 
-[Unreleased]: https://github.com/marekskopal/rodokmen-web/compare/v1.8.1...HEAD
+[Unreleased]: https://github.com/marekskopal/rodokmen-web/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.9.0
 [1.8.1]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.8.1
 [1.8.0]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.8.0
 [1.7.0]: https://github.com/marekskopal/rodokmen-web/releases/tag/v1.7.0
