@@ -55,6 +55,12 @@ sort($presets);
     <?php if ($legend->uncertain): ?>
         <span><span class="fan-key fan-key-weak"></span><em>pravděpodobné nebo jen z cizího rodokmenu</em></span>
     <?php endif ?>
+    <?php foreach ($legend->repeated as $number => $note): ?>
+        <span><span class="rep-mark rep-mark-key"><?= $number ?></span><?= $v->e($note) ?></span>
+    <?php endforeach ?>
+    <?php if ($legend->repeated !== []): ?>
+        <span class="muted">Předci opakovaného předka jsou ve vějíři jen u jeho prvního výskytu.</span>
+    <?php endif ?>
     <?php if ($legend->unknown): ?>
         <span><span class="fan-key fan-key-empty"></span>zatím neznámý předek</span>
     <?php endif ?>

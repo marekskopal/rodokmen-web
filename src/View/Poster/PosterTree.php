@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Rodokmen\Site\View\Poster;
 
 use Rodokmen\Site\Data\Model\Person;
+use Rodokmen\Site\View\AncestorRepeats;
 use Rodokmen\Site\View\View;
 
 /**
@@ -32,7 +33,7 @@ final readonly class PosterTree
 	/** Largest breadth of a box relative to the whole breadth, so that the corners beside the person stay free. */
 	private const MaxShare = .4;
 
-	public function __construct(private PosterPeople $people, private View $view, private PosterBoxText $text)
+	public function __construct(private PosterPeople $people, private View $view, private PosterBoxText $text, private PosterMark $mark,)
 	{
 	}
 
@@ -52,6 +53,7 @@ final readonly class PosterTree
 		$boxDepth = $depthSize * self::BoxDepth;
 		$stroke = min(.5, $depthSize * .006);
 
+		$repeats = AncestorRepeats::of($generations);
 		$connectors = '';
 		$boxes = '';
 		foreach ($this->people->places($generations) as $g => $row) {
@@ -63,7 +65,9 @@ final readonly class PosterTree
 			foreach ($row as $i => $person) {
 				$rect = $this->place($g, $i, $depthSize, $slot, $boxBreadth, $height, $upward);
 				$boxes .= $this->box($person, $g, $i, $style, $rect, $stroke, $text);
-				if ($person !== null && isset($generations[$g + 1])) {
+				// The number of a repeated ancestor on the top right corner of the box, clear of the name.
+				$boxes .= $this->mark->draw($repeats->mark($g, $i), $rect[0] + $rect[2], $rect[1], $text->size, $style);
+				if ($person !== null && isset($generations[$g + 1]) && !$repeats->isRepeat($g, $i)) {
 					$connectors .= $this->connector($g, $i, $depthSize, $breadth, $height, $upward);
 				}
 			}

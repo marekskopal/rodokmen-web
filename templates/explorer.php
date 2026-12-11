@@ -9,6 +9,17 @@
 /** @var Rodokmen\Site\Data\Model\Person|null $child */
 /** @var bool|null $limited a guest's share link ends at this person, the tree goes on */
 $roles = [1 => ['otec', 'matka'], 2 => ['děd', 'babička'], 3 => ['praděd', 'prababička']];
+$repeats = Rodokmen\Site\View\AncestorRepeats::of($generations);
+// The places above a repeated ancestor stay empty: their ancestors are shown at the first place.
+$aboveRepeat = static function (int $level, int $i) use ($repeats): bool {
+    for ($level--, $i >>= 1; $level >= 1; $level--, $i >>= 1) {
+        if ($repeats->isRepeat($level, $i)) {
+            return true;
+        }
+    }
+
+    return false;
+};
 $guest = $v->guest();
 $limited ??= false;
 ?>
@@ -44,15 +55,21 @@ $limited ??= false;
     <?php for ($level = count($generations) - 1; $level >= 1; $level--): $row = $generations[$level]; ?>
         <div class="hg-row hg-level-<?= $level ?>" style="--n: <?= count($row) ?>">
             <?php foreach ($row as $i => $slug): ?>
-                <div class="hg-cell">
+                <?php $gone = $aboveRepeat($level, $i) ?>
+                <div class="hg-cell<?= $gone ? ' hg-gone' : '' ?>">
+                    <?php if (!$gone): ?>
                     <?php
                     $p = $repo->person($slug);
+                    $mark = $repeats->mark($level, $i);
+                    $repeat = $repeats->isRepeat($level, $i);
                     $role = $roles[$level][$i % 2] ?? '';
                     $size = $level >= 3 ? 'pcard-small' : '';
                     require __DIR__ . '/partials/person-card.php';
                     $size = '';
+                    $mark = null;
                     if ($level === count($generations) - 1 && ($deeper[$i] ?? 0) > 0): ?>
                         <a class="hg-more" href="<?= $v->e($v->explorerUrl($slug)) ?>">+ <?= (int) $deeper[$i] ?> dalších ↑</a>
+                    <?php endif ?>
                     <?php endif ?>
                 </div>
             <?php endforeach ?>
@@ -83,5 +100,8 @@ $limited ??= false;
     <?php foreach (Rodokmen\Site\Data\Model\Evidence::cases() as $evidence): ?><?php if ($evidence !== Rodokmen\Site\Data\Model\Evidence::Unknown): ?>
     <span><?= $v->statusMark($evidence) ?><?= $v->e($evidence->description()) ?></span>
     <?php endif ?><?php endforeach ?>
+    <?php foreach ($repeats->notes($repo) as $number => $note): ?>
+    <span><span class="rep-mark rep-mark-key"><?= $number ?></span><?= $v->e($note) ?> (jejich předci jen u prvního výskytu)</span>
+    <?php endforeach ?>
     <span class="muted">Barva proužku = rod. Klikněte na kohokoli a posunete se o generaci výš.</span>
 </aside>

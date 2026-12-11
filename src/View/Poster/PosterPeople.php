@@ -7,6 +7,7 @@ namespace Rodokmen\Site\View\Poster;
 use Rodokmen\Site\Data\Model\Evidence;
 use Rodokmen\Site\Data\Model\Person;
 use Rodokmen\Site\Data\Repository;
+use Rodokmen\Site\View\AncestorRepeats;
 use Rodokmen\Site\View\FanChart;
 
 /** What the poster layouts share about the ancestors: which places they draw and how a person is coloured. */
@@ -26,17 +27,19 @@ final readonly class PosterPeople
 	}
 
 	/**
-	 * Places to draw: only where the child is known – an empty place (null) means "parent not found yet".
+	 * Places to draw: only where the child is known and drawn with their ancestors (not a repeated ancestor,
+	 * AncestorRepeats) – an empty place (null) means "parent not found yet".
 	 *
 	 * @param non-empty-list<list<?string>> $generations from Repository::ancestorGenerations(), the person first
 	 * @return array<int, array<int, ?Person>> generation → index in the generation → ancestor
 	 */
 	public function places(array $generations): array
 	{
+		$repeats = AncestorRepeats::of($generations);
 		$places = [];
 		foreach ($generations as $g => $row) {
 			foreach ($row as $i => $slug) {
-				if ($g === 0 || $generations[$g - 1][intdiv($i, 2)] !== null) {
+				if ($repeats->drawn($g, $i)) {
 					$places[$g][$i] = $this->repository->person($slug);
 				}
 			}

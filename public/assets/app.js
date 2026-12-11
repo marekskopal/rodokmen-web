@@ -566,18 +566,27 @@
         $('[data-fan="reset"]', toolbar).addEventListener('click', () => { vb = { ...home }; apply(); });
         const find = $('[data-fan="find"]', toolbar);
         const people = $$('a.fan-p', svg);
+        // The numbers of repeated ancestors stay over the segments brought to the front.
+        const marks = $$('.fan-mark', svg);
+        const raise = (list) => { list.forEach((a) => a.parentNode.appendChild(a)); marks.forEach((m) => m.parentNode.appendChild(m)); };
         const search = (focus) => {
             const q = norm(find.value.trim());
             const hits = people.filter((a) => q.length > 1 && norm(a.dataset.name).includes(q));
             people.forEach((a) => a.classList.toggle('hit', hits.includes(a)));
             // draw highlighted segments last so that their outline is not covered by neighbours
-            hits.forEach((a) => a.parentNode.appendChild(a));
+            raise(hits);
             if (!focus || !hits.length) return;
             const bb = hits[0].querySelector('path, circle').getBBox();
             const w = Math.min(home.w, Math.max(bb.width, bb.height) * 5);
             vb = { x: bb.x + bb.width / 2 - w / 2, y: bb.y + bb.height / 2 - w / 2, w, h: w };
             apply();
         };
+        // Pointing at a repeated ancestor outlines all their places (a couple shares the number, not the outline).
+        people.filter((a) => a.dataset.mark).forEach((a) => {
+            const twins = people.filter((b) => b.dataset.mark === a.dataset.mark && b.getAttribute('href') === a.getAttribute('href'));
+            a.addEventListener('mouseenter', () => twins.forEach((b) => b.classList.add('twin')));
+            a.addEventListener('mouseleave', () => twins.forEach((b) => b.classList.remove('twin')));
+        });
         find.addEventListener('input', () => search(false));
         find.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); search(true); } });
     }

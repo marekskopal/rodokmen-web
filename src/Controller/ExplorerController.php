@@ -156,6 +156,7 @@ final readonly class ExplorerController
 			'nav' => 'explorer',
 			'wide' => true,
 			'person' => $person,
+			'generations' => $this->repository->ancestorPlaces($person->slug, AncestorTable::MaxDepth),
 			'count' => $this->repository->ancestorCount($person->slug),
 			'home' => $this->repository->person($homeSlug),
 		]);

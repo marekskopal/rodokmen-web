@@ -120,6 +120,77 @@ final class RepositoryTest extends TestCase
 		self::assertSame([['josef-novak-1960']], $this->repository->ancestorGenerations('josef-novak-1960', 3));
 	}
 
+	public function testAncestorGenerationsListTheAncestorsOfARepeatedAncestorOnce(): void
+	{
+		$dir = Fixture::dataDir(Fixture::pedigreeCollapse());
+		$config = Fixture::config($dir);
+		$repository = new Repository($config, new SiteDataLoader($config));
+
+		try {
+			self::assertSame(
+				[
+					['antonin-novak-2024'],
+					['jan-novak-1990', 'marie-mala-1992'],
+					['josef-novak-1960', null, 'josef-novak-1960', null],
+					// Václav only above Josef's first place.
+					['vaclav-novak-1930', null, null, null, null, null, null, null],
+				],
+				$repository->ancestorGenerations('antonin-novak-2024', 10),
+			);
+		} finally {
+			Fixture::removeDir($dir);
+		}
+	}
+
+	public function testAncestorPlacesAreTheKnownPlacesOfTheGenerations(): void
+	{
+		$dir = Fixture::dataDir(Fixture::pedigreeCollapse());
+		$config = Fixture::config($dir);
+		$repository = new Repository($config, new SiteDataLoader($config));
+
+		try {
+			self::assertSame(
+				[
+					['antonin-novak-2024'],
+					['jan-novak-1990', 'marie-mala-1992'],
+					[0 => 'josef-novak-1960', 2 => 'josef-novak-1960'],
+					[0 => 'vaclav-novak-1930'],
+				],
+				$repository->ancestorPlaces('antonin-novak-2024', 30),
+			);
+			$generations = $repository->ancestorGenerations('antonin-novak-2024', 30);
+			self::assertSame(
+				array_map(
+					static fn (array $row): array => array_filter($row, static fn (?string $slug): bool => $slug !== null),
+					$generations,
+				),
+				$repository->ancestorPlaces('antonin-novak-2024', 30),
+			);
+		} finally {
+			Fixture::removeDir($dir);
+		}
+	}
+
+	public function testAncestorGenerationsEndOnACycle(): void
+	{
+		$data = Fixture::siteData();
+		self::assertIsArray($data['people']);
+		self::assertIsArray($data['people']['josef-novak-1960']);
+		$data['people']['josef-novak-1960']['father'] = 'antonin-novak-2024';
+		$dir = Fixture::dataDir($data);
+		$config = Fixture::config($dir);
+		$repository = new Repository($config, new SiteDataLoader($config));
+
+		try {
+			$generations = $repository->ancestorGenerations('antonin-novak-2024', 30);
+		} finally {
+			Fixture::removeDir($dir);
+		}
+
+		self::assertCount(4, $generations);
+		self::assertSame(['antonin-novak-2024', null, null, null, null, null, null, null], $generations[3]);
+	}
+
 	public function testAncestorCount(): void
 	{
 		self::assertSame(3, $this->repository->ancestorCount('antonin-novak-2024'));

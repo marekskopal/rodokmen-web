@@ -209,6 +209,32 @@ final class Fixture
 	}
 
 	/**
+	 * The family with a pedigree collapse, as the exporter writes it: Josef Novák is the father of Jan Novák and also
+	 * of Marie Malá (Kekulé 4 and 6, the alias 6 in "aliases" and "also"), so Antonín descends from him twice; Josef's
+	 * father Václav Novák is known too.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function pedigreeCollapse(): array
+	{
+		$data = self::siteData();
+		$people = $data['people'];
+		if (!is_array($people) || !is_array($people['marie-mala-1992']) || !is_array($people['josef-novak-1960'])) {
+			throw new RuntimeException('The fixture has no Marie Malá or Josef Novák');
+		}
+
+		$people['marie-mala-1992']['father'] = 'josef-novak-1960';
+		$people['josef-novak-1960']['father'] = 'vaclav-novak-1930';
+		$people['josef-novak-1960']['children'] = ['jan-novak-1990', 'marie-mala-1992'];
+		$people['josef-novak-1960']['also'] = [['k' => 6, 'rel' => 'dědeček', 'line' => 12, 'child' => 'marie-mala-1992']];
+		$people['vaclav-novak-1930'] = self::person(8, 'vaclav-novak-1930', 'Václav Novák', '1930 – 2001', 3, child: 'josef-novak-1960');
+		$data['people'] = $people;
+		$data['aliases'] = ['6' => 'josef-novak-1960'];
+
+		return $data;
+	}
+
+	/**
 	 * Temporary data directory with site.json and markdown notes; returns the path.
 	 *
 	 * @param array<string, mixed>|null $siteData

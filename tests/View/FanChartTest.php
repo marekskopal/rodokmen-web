@@ -113,6 +113,22 @@ final class FanChartTest extends TestCase
 		self::assertStringContainsString('style="--c:' . FanChart::SideColors[1] . ';', $svg);
 	}
 
+	public function testAnAncestorMetTwiceIsNumberedAndHasTheirAncestorsOnce(): void
+	{
+		[$chart, $repository] = $this->chart(Fixture::pedigreeCollapse());
+		$root = $repository->person('antonin-novak-2024');
+		self::assertNotNull($root);
+
+		$svg = $chart->render($root, 10);
+		self::assertSame(2, substr_count($svg, 'class="fan-mark" data-mark="1"'));
+		self::assertSame(2, substr_count($svg, 'class="fan-p" href="/osoba/josef-novak-1960" data-name="Josef Novák" data-mark="1"'));
+		self::assertStringContainsString('ve vějíři vícekrát (1), předci jsou u prvního výskytu</title>', $svg);
+		self::assertSame(1, substr_count($svg, 'data-name="Václav Novák"'), 'his father only above the first place');
+		// No empty places above the repeated Josef: only the mothers of Jan and Marie and Václav's wife.
+		self::assertSame(3, substr_count($svg, 'class="fan-empty"'));
+		self::assertSame([1 => 'Josef Novák – předek dvakrát'], $chart->legend($root, 10)->repeated);
+	}
+
 	public function testHatchGrowsWithTheChart(): void
 	{
 		$root = $this->repository->person('antonin-novak-2024');

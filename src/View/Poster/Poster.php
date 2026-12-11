@@ -259,6 +259,7 @@ final readonly class Poster
 			$parts->footerLeft() ? $margin : $margin + $areaWidth,
 			$edge,
 			$half,
+			$options->style,
 			$parts->footerLeft(),
 		);
 
@@ -345,7 +346,7 @@ final readonly class Poster
 			// The tree to the right leaves only the corners beside the person, on the left: the footer is aligned in it.
 			$left = $parts->footerLeft();
 			$x = $left ? $margin : ($upward ? $margin + $areaWidth : $margin + $cornerWidth);
-			$footer = $this->footer->draw($rows, $footerSize, $x, $margin + $areaHeight, false, $left);
+			$footer = $this->footer->draw($rows, $footerSize, $x, $margin + $areaHeight, false, $options->style, $left);
 		}
 
 		$title = $parts->headingBottom()
@@ -374,6 +375,7 @@ final readonly class Poster
 			. '.pst-line{font-weight:700;letter-spacing:.15em}'
 			. '.pst-root{fill:' . $style->accentInk() . '}'
 			. '.pst-years{font-weight:400}'
+			. '.pst-mark{font-weight:700}'
 			. ($style->isOrnate()
 				? '.pst-rubric{fill:' . PosterPigments::Vermilion . '}'
 					. '.pst-initial{fill:' . PosterPigments::Gold . ';stroke:' . PosterPigments::GoldShade . ';font-weight:700}'

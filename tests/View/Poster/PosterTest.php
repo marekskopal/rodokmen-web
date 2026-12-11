@@ -40,6 +40,7 @@ use Rodokmen\Site\View\Poster\PosterFonts;
 use Rodokmen\Site\View\Poster\PosterFooter;
 use Rodokmen\Site\View\Poster\PosterHeading;
 use Rodokmen\Site\View\Poster\PosterLayout;
+use Rodokmen\Site\View\Poster\PosterMark;
 use Rodokmen\Site\View\Poster\PosterOptions;
 use Rodokmen\Site\View\Poster\PosterOvalText;
 use Rodokmen\Site\View\Poster\PosterPaintedTree;
@@ -239,6 +240,42 @@ final class PosterTest extends TestCase
 		self::assertStringContainsString('(?)', $shown, 'shown by default');
 		self::assertStringNotContainsString('(?)', $hidden);
 		self::assertMatchesRegularExpression('/>(Marie Malá|Malá)</', $hidden);
+	}
+
+	#[DataProvider('layouts')]
+	public function testAnAncestorMetTwiceIsNumberedAndHasTheirAncestorsOnce(PosterLayout $layout): void
+	{
+		$dir = Fixture::dataDir(Fixture::pedigreeCollapse());
+
+		try {
+			[$repository, $poster] = self::poster($dir);
+			$root = $repository->person('antonin-novak-2024');
+			self::assertNotNull($root);
+			$with = $poster->render(
+				$root,
+				new PosterOptions($layout, PaperFormat::A1, Orientation::Landscape, 3, PosterStyle::Simple, ''),
+			)->svg;
+			$without = $poster->render($root, new PosterOptions(
+				$layout,
+				PaperFormat::A1,
+				Orientation::Landscape,
+				3,
+				PosterStyle::Historical,
+				'',
+				new PosterParts(legend: false),
+			))->svg;
+		} finally {
+			Fixture::removeDir($dir);
+		}
+
+		// Both places of Josef Novák and the legend's line.
+		self::assertSame(3, substr_count($with, 'class="pst-t pst-mark"'));
+		self::assertStringContainsString('>Josef Novák – předek dvakrát</text>', $with);
+		self::assertSame(1, substr_count($with, 'Václav'), 'his father only above the first place');
+		self::assertNotFalse(simplexml_load_string($with), 'well-formed SVG');
+		// The numbers stay on the chart without the legend; the historical style writes them in red.
+		self::assertSame(2, substr_count($without, 'class="pst-t pst-mark pst-rubric"'));
+		self::assertStringNotContainsString('předek dvakrát', $without);
 	}
 
 	public function testTitleIsEscaped(): void
@@ -669,9 +706,9 @@ final class PosterTest extends TestCase
 		$geometry = new FanGeometry();
 		$labels = new FanLabels($view, $geometry);
 		$people = new PosterPeople($repository);
-		$fan = new PosterFan($repository, $people, $view, $geometry, $labels, new FanYears());
+		$fan = new PosterFan($repository, $people, $view, $geometry, $labels, new FanYears(), new PosterMark());
 		$text = new PosterBoxText($view, $geometry, $labels, new FanYears());
-		$tree = new PosterTree($people, $view, $text);
+		$tree = new PosterTree($people, $view, $text, new PosterMark());
 		$brush = new PosterBrush();
 		$painted = new PosterPaintedTree(
 			$people,
@@ -684,6 +721,7 @@ final class PosterTest extends TestCase
 			new PaintedMeadow($brush),
 			new PaintedFoliage($brush),
 			new PaintedPlaque($brush),
+			new PosterMark(),
 		);
 
 		$title = new PosterTitle($view, $geometry, new PosterDecor($brush), $brush);
@@ -698,7 +736,7 @@ final class PosterTest extends TestCase
 			new PosterFonts($config),
 			new PosterCaption(new PosterHeading($repository, new HomePerson($repository, $config)), $title, $view),
 			new PosterTreeBand($tree, $painted, $title),
-			new PosterFooter($repository, $view),
+			new PosterFooter($repository, $view, new PosterMark()),
 			new HomePerson($repository, $config),
 			new PosterCropMarks(),
 		);

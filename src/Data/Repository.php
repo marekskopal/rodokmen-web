@@ -225,29 +225,67 @@ final class Repository
 
 	/**
 	 * Ancestors of a person as generations: [0 => [slug], 1 => [father, mother], 2 => [...4], ...].
-	 * Unknown ancestors are null.
+	 * Unknown ancestors are null. An ancestor met again (pedigree collapse: the person descends from them along two
+	 * lines) is listed at every place, but their own ancestors only above the first one – generation by generation,
+	 * the father's side first –, above the others there are nulls (AncestorRepeats tells them from unknown ones).
+	 * That also ends the walk on a cycle in the data.
 	 *
 	 * @return non-empty-list<list<string|null>>
 	 */
 	public function ancestorGenerations(string $slug, int $depth): array
 	{
-		$generations = [[$slug]];
+		$places = $this->ancestorPlaces($slug, $depth);
+
+		return array_map(
+			static fn (array $row, int $g): array => array_values(array_replace(array_fill(0, 1 << $g, null), $row)),
+			$places,
+			array_keys($places),
+		);
+	}
+
+	/**
+	 * The known places of ancestorGenerations() only: generation → index in the generation → slug, the same places
+	 * and the same ancestors met again, without the unknown ones. For deep trees, whose full generations (2^n places
+	 * each) would not fit in memory.
+	 *
+	 * @return non-empty-list<array<int, string>>
+	 */
+	public function ancestorPlaces(string $slug, int $depth): array
+	{
+		$places = [[$slug]];
+		$met = [];
 		for ($level = 1; $level <= $depth; $level++) {
 			$row = [];
-			foreach ($generations[$level - 1] as $childSlug) {
-				$child = $this->person($childSlug);
-				$row[] = $child?->father;
-				$row[] = $child?->mother;
+			foreach ($places[$level - 1] as $i => $childSlug) {
+				$child = $this->firstMet($childSlug, $met);
+				$row += array_filter(
+					[2 * $i => $child?->father, 2 * $i + 1 => $child?->mother],
+					static fn (?string $parent): bool => $parent !== null,
+				);
 			}
 
-			if (array_filter($row, static fn (?string $parent): bool => $parent !== null) === []) {
+			if ($row === []) {
 				break;
 			}
 
-			$generations[] = $row;
+			$places[] = $row;
 		}
 
-		return $generations;
+		return $places;
+	}
+
+	/**
+	 * The person the first time the walk meets them, null when met before (or unknown).
+	 *
+	 * @param array<string, true> $met
+	 */
+	private function firstMet(?string $slug, array &$met): ?Person
+	{
+		// person(null) is null anyway.
+		$first = !isset($met[(string) $slug]);
+		$met[(string) $slug] = true;
+
+		return $first ? $this->person($slug) : null;
 	}
 
 	/** Number of known ancestors above the person (for "more generations" hints). */

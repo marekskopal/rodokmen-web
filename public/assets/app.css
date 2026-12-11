@@ -270,6 +270,8 @@ a.pcard:hover { transform: translateY(-1px); border-color: var(--c); box-shadow:
 .hg-row:not(.hg-focus):not(.hg-child) .hg-cell:nth-child(odd)::after { left: 50%; right: -5px; border-left: 2px solid var(--rule); border-bottom-left-radius: 8px; }
 .hg-row:not(.hg-focus):not(.hg-child) .hg-cell:nth-child(even)::after { right: 50%; left: -5px; border-right: 2px solid var(--rule); border-bottom-right-radius: 8px; }
 .hg-row:not(.hg-focus):not(.hg-child) .hg-cell:nth-child(odd)::before { content: ""; position: absolute; bottom: -26px; left: calc(100% + 5px); height: 13px; border-left: 2px solid var(--rule); }
+/* No connectors from the empty places above a repeated ancestor (their ancestors are at the first place). */
+.hg-row:not(.hg-focus):not(.hg-child) .hg-cell.hg-gone::before, .hg-row:not(.hg-focus):not(.hg-child) .hg-cell.hg-gone::after { content: none; }
 .hg-focus, .hg-child { grid-template-columns: minmax(0, 360px); justify-content: center; }
 .hg-focus { padding-bottom: 26px; }
 .hg-child::before { content: ""; position: absolute; top: -26px; left: 50%; height: 26px; border-left: 2px dashed var(--rule); }
@@ -498,6 +500,10 @@ a.pcard:hover { transform: translateY(-1px); border-color: var(--c); box-shadow:
 .ft li.collapsed > .ft-card { box-shadow: 3px 3px 0 -1px var(--paper), 3px 3px 0 0 var(--rule); }
 .ft-card.hit { outline: 3px solid var(--prob); outline-offset: 1px; }
 .ft-card.dim { opacity: .35; }
+.rep-mark { display: inline-block; min-width: 18px; height: 18px; padding: 0 4px; border: 1.5px solid var(--accent); border-radius: 9px; background: var(--paper); color: var(--accent); font: 700 .7rem/15px var(--sans); text-align: center; cursor: help; }
+.ft-card .rep-mark, .pcard .rep-mark { position: absolute; top: -9px; right: -9px; }
+.pcard:has(> .rep-mark) { position: relative; }
+.rep-mark-key { margin-right: 6px; vertical-align: 1px; cursor: auto; }
 .family .sib { cursor: help; }
 
 /* Fan chart (/vejir) */
@@ -526,6 +532,10 @@ a.pcard:hover { transform: translateY(-1px); border-color: var(--c); box-shadow:
 .fan-key-sides { background: linear-gradient(90deg, var(--c) 50%, var(--c2) 50%); }
 .fan-key-weak { background: repeating-linear-gradient(45deg, var(--ink-2) 0 3px, var(--card) 3px 6px); opacity: .5; }
 .fan-key-empty { background: color-mix(in srgb, var(--rule) 55%, var(--card)); }
+.fan-mark { pointer-events: none; }
+.fan-mark circle { fill: var(--card); stroke: var(--accent); }
+.fan-mark text { fill: var(--accent); font-weight: 700; }
+.fan-p.twin .fan-seg, .fan-p.twin .fan-seg-unk { stroke: var(--accent); stroke-width: 8px; }
 
 /* Numbered list of ancestors for printing (/predci/{slug}/tisk) */
 .print-toolbar { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
