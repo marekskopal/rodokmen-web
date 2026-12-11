@@ -34,6 +34,15 @@ final class FactParser
 		return null;
 	}
 
+	/** Whether $fact names the person $name: by the whole name, or without the birth surname ("Marie Nováková roz. Malá"). */
+	public static function names(string $fact, string $name): bool
+	{
+		[$given, $surname] = self::name($name);
+		$names = [$name, trim((string) preg_replace('/\s+roz\..*$/u', '', $name)), trim($given . ' ' . $surname)];
+
+		return array_any($names, static fn (string $n): bool => $n !== '' && str_contains($fact, $n));
+	}
+
 	/**
 	 * The trade or social standing in a free-text fact ("kovář v Holicích" → kovář, "železničář, výpravčí v Chrudimi"
 	 * → železničář), or null, after the skill's tools/napady.py: dated facts and events are left out; the text before

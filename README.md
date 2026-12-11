@@ -38,6 +38,9 @@ The user interface is in Czech, like the skill.
   register entry, new register entries, photos and new or extended stories – with the latest on the home page,
   marked as new until the visitor has seen them. The website notices new data itself, whichever way they came
   (API, rsync or a copy); a rollback removes its news again.
+- **Anniversaries** on the home page: round anniversaries (50, 100, 150 … years) of the ancestors' births, baptisms,
+  marriages and deaths in the current month – or the nearest later month with some – with links to the persons and
+  register entries; events known only by the year are listed below, as anniversaries of the year.
 - **Generations**, **map** of places (Leaflet, bundled; map tiles from OpenStreetMap) with a time slider by century
   or decade and the family's moves from the parents' birthplace to the child's, **register entries**, **photos and documents**, **stories**,
   **research log**, **open questions** and **search**.

@@ -33,4 +33,30 @@ final class GedcomDateTest extends TestCase
 	{
 		self::assertSame($gedcom, GedcomDate::fromCzech($czech));
 	}
+
+	/** @return iterable<string, array{string|null, array{int, int|null, int|null}|null}> */
+	public static function parts(): iterable
+	{
+		yield 'day month year' => ['14 FEB 1890', [1890, 2, 14]];
+		yield 'month year' => ['MAR 1867', [1867, 3, null]];
+		yield 'year' => ['1797', [1797, null, null]];
+		yield 'approximate' => ['ABT 1720', null];
+		yield 'before' => ['BEF 3 APR 1801', null];
+		yield 'phrase' => ['(v zimě 1890)', null];
+		yield 'a day the month does not have' => ['31 FEB 1890', null];
+		yield 'a day without a month' => ['14 1890', null];
+		yield 'no date' => [null, null];
+	}
+
+	/** @param array{int, int|null, int|null}|null $parts */
+	#[DataProvider('parts')]
+	public function testParts(?string $gedcom, ?array $parts): void
+	{
+		self::assertSame($parts, GedcomDate::parts($gedcom));
+	}
+
+	public function testPartsReadWhatFromCzechWrites(): void
+	{
+		self::assertSame([1776, 12, 24], GedcomDate::parts(GedcomDate::fromCzech('24. 12. 1776')));
+	}
 }

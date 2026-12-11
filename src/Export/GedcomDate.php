@@ -25,6 +25,33 @@ final class GedcomDate
 		return (int) $date->format('j') . ' ' . self::Months[(int) $date->format('n') - 1] . ' ' . $date->format('Y');
 	}
 
+	/**
+	 * Year, month and day of an exact GEDCOM date from fromCzech() ("14 FEB 1890", "MAR 1867", "1797"); null for an
+	 * approximate date ("ABT 1720", "BEF 1740"), a date phrase or a day the month does not have.
+	 *
+	 * @return array{int, ?int, ?int}|null
+	 */
+	public static function parts(?string $date): ?array
+	{
+		if ($date === null || preg_match('/^(?:(\d{1,2}) )?(?:([A-Z]{3}) )?(\d{4})$/', $date, $m) !== 1) {
+			return null;
+		}
+
+		$year = (int) $m[3];
+		if ($m[2] === '') {
+			return $m[1] === '' ? [$year, null, null] : null;
+		}
+
+		$month = array_search($m[2], self::Months, true);
+		if ($month === false) {
+			return null;
+		}
+
+		$day = $m[1] === '' ? null : (int) $m[1];
+
+		return $day === null || checkdate($month + 1, $day, $year) ? [$year, $month + 1, $day] : null;
+	}
+
 	public static function fromCzech(string $text): ?string
 	{
 		$text = trim($text);

@@ -11,6 +11,7 @@
 /** @var list<array{name: string, lat: float, lon: float, colors: list<string>}> $mapPlaces */
 /** @var Rodokmen\Site\News\NewsSummary|null $news */
 /** @var int $newsSeen */
+/** @var Rodokmen\Site\View\AnniversaryMonth|null $anniversaries */
 $sides = [
     'Po otci' => array_values(array_filter($cards, static fn ($c) => $c->isPaternal())),
     'Po matce' => array_values(array_filter($cards, static fn ($c) => !$c->isPaternal())),
@@ -61,6 +62,29 @@ $mother = $repo->person($home->mother);
         <p class="chips"><?php foreach (array_slice($newsPeople, 0, 8) as $person): ?><span class="chip"><?= $v->personLink($person->slug) ?> <span class="muted"><?= $v->e($person->y) ?></span></span><?php endforeach ?></p>
     <?php endif ?>
     <p><a href="/novinky">Všechny novinky →</a></p>
+</section>
+<?php endif ?>
+
+<?php if ($anniversaries !== null): ?>
+<section class="section home-anniversaries" aria-labelledby="home-anniversaries-title">
+    <h2 class="section-title" id="home-anniversaries-title"><?php if ($anniversaries->anniversaries === []): ?>Výročí roku <?= $anniversaries->year ?><?php else: ?><?= $anniversaries->current ? 'Výročí tento měsíc' : 'Nejbližší výročí' ?> <span class="muted"><?= $v->e($anniversaries->name()) ?></span><?php endif ?></h2>
+    <?php if ($anniversaries->anniversaries !== []): ?>
+        <ul class="anniversaries">
+            <?php foreach ($anniversaries->anniversaries as $anniversary): $event = $anniversary->event; ?>
+                <li>
+                    <span class="anniversary-date"><?= $v->e($event->date()) ?></span>
+                    <span>před <strong><?= $anniversary->years ?> lety</strong> <?= $v->e($event->verb()) ?>
+                        <?= $v->personLink($event->person->slug) ?><?php if ($event->partner !== null): ?> a <?= $v->personLink($event->partner->slug) ?><?php endif ?><?php if ($event->record !== null): ?>
+                        <a class="muted" href="/zapis/<?= $v->e(rawurlencode($event->record->key)) ?>">zápis</a><?php endif ?></span>
+                </li>
+            <?php endforeach ?>
+        </ul>
+    <?php endif ?>
+    <?php if ($anniversaries->yearOnly !== []): ?>
+        <p class="anniversaries-year muted">Výročí roku <?= $anniversaries->year ?> (den neznáme):
+            <?php foreach ($anniversaries->yearOnly as $i => $anniversary): $event = $anniversary->event; ?><?= $i > 0 ? '; ' : '' ?>před <?= $anniversary->years ?> lety <?= $v->e($event->verb()) ?> <?= $v->personLink($event->person->slug) ?><?php if ($event->partner !== null): ?> a <?= $v->personLink($event->partner->slug) ?><?php endif ?><?php endforeach ?>.
+        </p>
+    <?php endif ?>
 </section>
 <?php endif ?>
 
