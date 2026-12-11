@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Rodokmen\Site\Tests\Logger;
 
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Rodokmen\Site\Logger\Logger;
@@ -100,10 +101,10 @@ final class LoggerTest extends TestCase
 		self::assertStringContainsString('Stack trace:', $written);
 	}
 
+	#[DoesNotPerformAssertions]
 	public function testUnwritableFolderFallsBackWithoutFailing(): void
 	{
 		file_put_contents($this->dir, 'a file, not a folder');
-		$this->expectNotToPerformAssertions();
 
 		try {
 			// The record goes to stderr ("LOGGER FAILED …") instead of breaking the request.
