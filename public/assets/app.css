@@ -162,6 +162,10 @@ select:focus-visible, .filter-text:focus-visible { outline: 2px solid var(--acce
 .home-news.news-unseen { border-left-color: var(--accent); }
 .home-news .chips { margin: 10px 0 12px; }
 .news-phrases { color: var(--ink-2); margin: 4px 0 0; }
+.anniversaries { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.anniversaries li { display: flex; gap: 12px; align-items: baseline; }
+.anniversary-date { flex: 0 0 7.5em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.anniversaries-year { margin: 10px 0 0; font-size: .9rem; }
 .news-entry.news-unseen { border-left: 3px solid var(--accent); }
 .news-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 8px; }
 .news-head h2 { margin: 0; font-size: 1.25rem; }

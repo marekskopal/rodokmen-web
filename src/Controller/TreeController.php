@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Rodokmen\Site\Controller;
 
+use DateTimeImmutable;
 use Laminas\Diactoros\Response\RedirectResponse;
 use League\Route\Http\Exception\NotFoundException;
 use MarekSkopal\Router\Attribute\RouteGet;
@@ -17,6 +18,7 @@ use Rodokmen\Site\Data\Model\Story;
 use Rodokmen\Site\Data\Repository;
 use Rodokmen\Site\Data\Stories;
 use Rodokmen\Site\News\News;
+use Rodokmen\Site\View\Anniversaries;
 use Rodokmen\Site\View\LineSummaries;
 use Rodokmen\Site\View\MapPlaces;
 use Rodokmen\Site\View\View;
@@ -35,6 +37,7 @@ final readonly class TreeController
 		private Stories $stories,
 		private News $news,
 		private MapPlaces $mapPlaces,
+		private Anniversaries $anniversaries,
 	)
 	{
 	}
@@ -56,6 +59,7 @@ final readonly class TreeController
 			'needsMap' => $this->repository->places() !== [],
 			'news' => $this->news->latest(),
 			'newsSeen' => $this->news->seen($request),
+			'anniversaries' => $this->anniversaries->month(new DateTimeImmutable('today'), $this->view->guest()),
 		]);
 	}
 
