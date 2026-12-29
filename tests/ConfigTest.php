@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace Rodokmen\Site\Tests;
 
 use InvalidArgumentException;
-use PHPUnit\Framework\Attributes\BackupGlobals;
 use PHPUnit\Framework\TestCase;
 use Rodokmen\Site\Config;
 use Rodokmen\Site\Tests\Support\Fixture;
 
-#[BackupGlobals(false)]
 final class ConfigTest extends TestCase
 {
 	private string $dir;
