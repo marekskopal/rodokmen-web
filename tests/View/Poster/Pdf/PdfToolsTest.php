@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace Rodokmen\Site\Tests\View\Poster\Pdf;
 
-use PHPUnit\Framework\Attributes\BackupGlobals;
 use PHPUnit\Framework\TestCase;
 use Rodokmen\Site\Tests\Support\Fixture;
 use Rodokmen\Site\View\Poster\Pdf\PdfColor;
 use Rodokmen\Site\View\Poster\Pdf\PdfOptions;
 use Rodokmen\Site\View\Poster\Pdf\PdfTools;
 
-#[BackupGlobals(false)]
 final class PdfToolsTest extends TestCase
 {
 	private string $dir;
