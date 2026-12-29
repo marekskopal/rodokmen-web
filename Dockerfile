@@ -3,14 +3,14 @@
 # Base images are pinned to exact versions, so that a rebuild gives the same image; raise them deliberately.
 # The composer image only fetches the libraries: its PHP extensions change with its rebuilds (2.11.2 lost mbstring),
 # so they are checked against the PHP image that runs the site instead (check-platform-reqs below).
-FROM composer:2.11.2 AS vendor
+FROM composer:2.11.4 AS vendor
 WORKDIR /app
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader --no-scripts \
     --ignore-platform-req='ext-*'
 
 # Front-end libraries (Leaflet, the EB Garamond font) from package.json / pnpm-lock.yaml → public/assets/vendor (without the test tools).
-FROM node:26.13.1-alpine AS assets
+FROM node:26.15.1-alpine AS assets
 WORKDIR /app
 RUN npm install --global --no-fund --no-audit pnpm@12.31.0
 COPY package.json pnpm-lock.yaml ./
@@ -18,12 +18,12 @@ RUN pnpm install --frozen-lockfile --prod
 COPY bin/build-assets.mjs ./bin/
 RUN pnpm build
 
-FROM mlocati/php-extension-installer:2.13.2 AS php-extension-installer
+FROM mlocati/php-extension-installer:2.13.4 AS php-extension-installer
 
 # What the poster's PDF for a print shop needs besides the programs: EB Garamond as TrueType (rsvg-convert reads
 # fonts through fontconfig and cannot use the woff2 files of the website) and the CMYK profile ISO Coated v2 (ECI)
 # for FOGRA39 – offset printing on coated paper – from the European Color Initiative, checked by its SHA-256.
-FROM php:8.5.12-apache AS print
+FROM php:8.5.14-apache AS print
 RUN apt-get update \
     && apt-get install -y --no-install-recommends woff2 unzip \
     && rm -rf /var/lib/apt/lists/*
@@ -35,7 +35,7 @@ ADD --checksum=sha256:e4537702b825ef14c3eb930f68df0a73550220b832bdda4bd812dcf3fe
     https://www.eci.org/lib/exe/eci_offset_2009.zip /tmp/eci_offset_2009.zip
 RUN unzip -j /tmp/eci_offset_2009.zip ECI_Offset_2009/ISOcoated_v2_eci.icc -d /out/icc
 
-FROM php:8.5.12-apache
+FROM php:8.5.14-apache
 
 # GD with JPEG and WebP for the WebP thumbnails (src/Image). install-php-extensions installs the libraries it needs
 # and removes the build dependencies afterwards.
